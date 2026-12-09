@@ -1,0 +1,11 @@
+{
+  "block.create_flares_n_stuff.flare": "Flare",
+  "itemGroup.create_flares_n_stuff": "Create Flares n Stuff",
+  "create_flares_n_stuff.gui.goggles.title.flare_stats": "Flare Stats:",
+  "create_flares_n_stuff.gui.goggles.flare.status": "Status",
+  "create_flares_n_stuff.gui.goggles.flare.status.no_fuel": "No Fuel",
+  "create_flares_n_stuff.gui.goggles.flare.status.wrong_fuel": "Wrong Fuel",
+  "create_flares_n_stuff.gui.goggles.flare.status.not_powered": "Not Powered",
+  "create_flares_n_stuff.gui.goggles.flare.status.working": "Burning",
+  "create_flares_n_stuff.gui.goggles.flare.fuel_label": "Fuel"
+}

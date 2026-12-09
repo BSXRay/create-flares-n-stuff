@@ -1,0 +1,11 @@
+{
+  "block.create_flares_n_stuff.flare": "Flare",
+  "itemGroup.create_flares_n_stuff": "Create Flares n Stuff",
+  "create_flares_n_stuff.gui.goggles.title.flare_stats": "Flare-Daten:",
+  "create_flares_n_stuff.gui.goggles.flare.status": "Status",
+  "create_flares_n_stuff.gui.goggles.flare.status.no_fuel": "Kein Treibstoff",
+  "create_flares_n_stuff.gui.goggles.flare.status.wrong_fuel": "Falscher Treibstoff",
+  "create_flares_n_stuff.gui.goggles.flare.status.not_powered": "Kein Signal",
+  "create_flares_n_stuff.gui.goggles.flare.status.working": "Brennt",
+  "create_flares_n_stuff.gui.goggles.flare.fuel_label": "Treibstoff"
+}

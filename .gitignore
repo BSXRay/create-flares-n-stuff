@@ -1,0 +1,24 @@
+# Gradle / build
+.gradle/
+build/
+out/
+bin/
+# Run directories (worlds, configs, logs)
+run/
+runs/
+run-data/
+repo/
+# IDE
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+.classpath
+.project
+.settings/
+# OS
+.DS_Store
+Thumbs.db
+# Local backups
+backups/
