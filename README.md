@@ -35,7 +35,7 @@ Changes to burn rates and damage take effect immediately. Newly added fuels need
 ## Requirements
 
 - Minecraft 1.21.1
-- NeoForge 21.1.x
+- NeoForge 21.1.219 or newer
 - Create 6.0.10 or newer
 
 ## Building
