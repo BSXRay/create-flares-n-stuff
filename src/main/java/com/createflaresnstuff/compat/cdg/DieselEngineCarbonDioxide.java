@@ -1,0 +1,251 @@
+package com.createflaresnstuff.compat.cdg;
+
+import java.util.List;
+
+import com.createflaresnstuff.CreateFlaresNStuff;
+import com.createflaresnstuff.config.FlareConfig;
+import com.createflaresnstuff.registry.ModFluids;
+import com.mojang.serialization.Codec;
+import com.simibubi.create.foundation.utility.CreateLang;
+import net.minecraft.ChatFormatting;
+import net.minecraft.network.chat.Component;
+import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.DirectionProperty;
+import net.minecraft.world.level.block.state.properties.Property;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.ModList;
+import net.neoforged.neoforge.attachment.AttachmentType;
+import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
+import net.neoforged.neoforge.fluids.FluidStack;
+import net.neoforged.neoforge.fluids.capability.IFluidHandler;
+import net.neoforged.neoforge.registries.DeferredHolder;
+import net.neoforged.neoforge.registries.DeferredRegister;
+import net.neoforged.neoforge.registries.NeoForgeRegistries;
+import org.jetbrains.annotations.Nullable;
+
+/**
+ * Create Diesel Generators: Huge Diesel Engines erzeugen beim Verbrennen Kohlenstoffdioxid.
+ * Es kann auf jeder Seite ausser der Wellenseite mit Create-Rohren abgepumpt werden.
+ * Die Menge haengt von der Last (SU) ab; Engine-Zustand und Last liefert HugeDieselEngineMixin.
+ */
+public final class DieselEngineCarbonDioxide {
+    public static final String MOD_ID = "createdieselgenerators";
+    /** Ab welchem Fuellstand eine wegen vollem Speicher gestoppte Engine wieder anlaeuft. */
+    private static final double RESUME_FRACTION = 0.9;
+    private static final ResourceLocation HUGE_ENGINE_BE_ID =
+            ResourceLocation.fromNamespaceAndPath(MOD_ID, "huge_diesel_engine_block_entity");
+
+    public static final DeferredRegister<AttachmentType<?>> ATTACHMENTS =
+            DeferredRegister.create(NeoForgeRegistries.Keys.ATTACHMENT_TYPES, CreateFlaresNStuff.MODID);
+
+    /** Gespeichertes CO2 in mB pro Engine. */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<Integer>> STORED_CO2 =
+            ATTACHMENTS.register("diesel_engine_co2", () -> AttachmentType.builder(() -> 0).serialize(Codec.INT).build());
+    /** Bruchteile von mB, die noch nicht als ganzes mB gutgeschrieben wurden. */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<Float>> CO2_REMAINDER =
+            ATTACHMENTS.register("diesel_engine_co2_remainder", () -> AttachmentType.builder(() -> 0.0f).serialize(Codec.FLOAT).build());
+
+    private DieselEngineCarbonDioxide() {
+    }
+
+    public static boolean isModLoaded() {
+        return ModList.get().isLoaded(MOD_ID);
+    }
+
+    public static void register(IEventBus modEventBus) {
+        ATTACHMENTS.register(modEventBus);
+        if (isModLoaded()) {
+            // HIGH: vor dem eigenen Handler von CDG registrieren, damit unser kombinierter Handler auf den
+            // Seitenflaechen Vorrang hat (bei mehreren Providern gewinnt der erste, der nicht null liefert).
+            modEventBus.addListener(EventPriority.HIGH, DieselEngineCarbonDioxide::registerCapabilities);
+        }
+    }
+
+    private static void registerCapabilities(RegisterCapabilitiesEvent event) {
+        BlockEntityType<?> type = BuiltInRegistries.BLOCK_ENTITY_TYPE.get(HUGE_ENGINE_BE_ID);
+        if (type == null) {
+            CreateFlaresNStuff.LOGGER.warn("Huge Diesel Engine block entity {} not found, no carbon dioxide output", HUGE_ENGINE_BE_ID);
+            return;
+        }
+        event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, castType(type), DieselEngineCarbonDioxide::getEngineHandler);
+    }
+
+    @SuppressWarnings("unchecked")
+    private static BlockEntityType<BlockEntity> castType(BlockEntityType<?> type) {
+        return (BlockEntityType<BlockEntity>) type;
+    }
+
+    /**
+     * Wenn CO2 an ist: alle Seiten ausser der Wellenseite nehmen Rohre an. Treibstoff geht rein, CO2 kommt raus.
+     * Wenn CO2 aus ist: null, dann gilt wieder das normale Verhalten von CDG.
+     */
+    @Nullable
+    private static IFluidHandler getEngineHandler(BlockEntity engine, @Nullable Direction side) {
+        if (side == null || !FlareConfig.dieselEnginesProduceCarbonDioxide()) {
+            return null;
+        }
+        Direction shaftSide = getShaftSide(engine.getBlockState());
+        if (shaftSide == null || side == shaftSide) {
+            return null;
+        }
+        IFluidHandler fuel = CdgEngineAccess.fuelTank(engine);
+        return fuel == null ? null : new EngineHandler(engine, fuel);
+    }
+
+    /** Die Huge Diesel Engine zeigt mit FACING auf ihre Welle. */
+    @Nullable
+    private static Direction getShaftSide(BlockState state) {
+        for (Property<?> property : state.getProperties()) {
+            if (property instanceof DirectionProperty directionProperty && property.getName().equals("facing")) {
+                return state.getValue(directionProperty);
+            }
+        }
+        return state.hasProperty(BlockStateProperties.FACING) ? state.getValue(BlockStateProperties.FACING) : null;
+    }
+
+    public static boolean isEnabled() {
+        return FlareConfig.dieselEnginesProduceCarbonDioxide();
+    }
+
+    public static int getStored(BlockEntity engine) {
+        return engine.getData(STORED_CO2);
+    }
+
+    public static int getCapacity() {
+        return FlareConfig.dieselCo2TankCapacityMb();
+    }
+
+    /**
+     * Ob die Engine wegen vollem CO2-Speicher stehen bleibt. Sie stoppt bei 100 % und laeuft erst
+     * unter {@link #RESUME_FRACTION} wieder an, damit sie bei langsamem Abpumpen nicht jeden Tick an- und ausgeht.
+     */
+    public static boolean updateBlocked(BlockEntity engine, boolean blocked) {
+        if (!isEnabled()) {
+            return false;
+        }
+        int stored = getStored(engine);
+        int capacity = getCapacity();
+        if (stored >= capacity) {
+            return true;
+        }
+        return blocked && stored > capacity * RESUME_FRACTION;
+    }
+
+    public static void addTooltip(List<Component> tooltip, int stored, int capacity, boolean blocked) {
+        CreateLang.builder().add(Component.translatable("fluid." + CreateFlaresNStuff.MODID + ".carbon_dioxide"))
+                .style(ChatFormatting.WHITE).forGoggles(tooltip);
+        CreateLang.builder()
+                .add(Component.literal("  "))
+                .add(Component.literal(Integer.toString(stored)).withStyle(blocked ? ChatFormatting.RED : ChatFormatting.AQUA))
+                .add(Component.literal(" / ").withStyle(ChatFormatting.GRAY))
+                .add(Component.literal(Integer.toString(capacity)).withStyle(ChatFormatting.AQUA))
+                .add(Component.literal(" mB").withStyle(ChatFormatting.GRAY))
+                .forGoggles(tooltip);
+        if (blocked) {
+            CreateLang.builder()
+                    .add(Component.literal("  "))
+                    .add(Component.translatable("create_flares_n_stuff.gui.goggles.diesel_engine.co2_full")
+                            .withStyle(ChatFormatting.RED))
+                    .forGoggles(tooltip);
+        }
+    }
+
+    /**
+     * Vom Mixin jeden Server-Tick aufgerufen. Eine laufende Engine erzeugt CO2 zwischen dem Leerlauf- und dem
+     * Volllast-Wert, je nachdem wie stark das Stress-Netz ausgelastet ist ({@code load} = genutzte SU / verfuegbare SU).
+     */
+    public static void onEngineTick(BlockEntity engine, boolean running, float load, float throttle) {
+        if (!running || !isEnabled()) {
+            return;
+        }
+        double idle = FlareConfig.dieselCo2IdleMbPerTick();
+        double full = FlareConfig.dieselCo2FullLoadMbPerTick();
+        double perTick = (idle + (full - idle) * Math.clamp(load, 0.0f, 1.0f)) * Math.clamp(throttle, 0.0f, 1.0f);
+        if (perTick <= 0) {
+            return;
+        }
+        float produced = engine.getData(CO2_REMAINDER) + (float) perTick;
+        int whole = (int) produced;
+        engine.setData(CO2_REMAINDER, produced - whole);
+        if (whole > 0) {
+            int stored = engine.getData(STORED_CO2);
+            engine.setData(STORED_CO2, Math.min(getCapacity(), stored + whole));
+        }
+        engine.setChanged();
+    }
+
+    /**
+     * Kombinierter Handler: Tank 0 ist der Treibstoff (fuellen), Tank 1 das CO2 (abpumpen).
+     * Ungezieltes Abpumpen liefert nur CO2, damit Pumpen keinen Treibstoff absaugen.
+     */
+    private record EngineHandler(BlockEntity engine, IFluidHandler fuel) implements IFluidHandler {
+        @Override
+        public int getTanks() {
+            return 2;
+        }
+
+        @Override
+        public FluidStack getFluidInTank(int tank) {
+            if (tank == 0) {
+                return fuel.getFluidInTank(0);
+            }
+            int stored = engine.getData(STORED_CO2);
+            return stored <= 0 ? FluidStack.EMPTY : new FluidStack(ModFluids.CARBON_DIOXIDE.get(), stored);
+        }
+
+        @Override
+        public int getTankCapacity(int tank) {
+            return tank == 0 ? fuel.getTankCapacity(0) : FlareConfig.dieselCo2TankCapacityMb();
+        }
+
+        @Override
+        public boolean isFluidValid(int tank, FluidStack stack) {
+            return tank == 0 && fuel.isFluidValid(0, stack);
+        }
+
+        @Override
+        public int fill(FluidStack resource, FluidAction action) {
+            if (resource.isEmpty() || resource.is(ModFluids.CARBON_DIOXIDE.get())) {
+                return 0;
+            }
+            return fuel.fill(resource, action);
+        }
+
+        @Override
+        public FluidStack drain(FluidStack resource, FluidAction action) {
+            if (resource.isEmpty()) {
+                return FluidStack.EMPTY;
+            }
+            if (resource.is(ModFluids.CARBON_DIOXIDE.get())) {
+                return drainCo2(resource.getAmount(), action);
+            }
+            return fuel.drain(resource, action);
+        }
+
+        @Override
+        public FluidStack drain(int maxDrain, FluidAction action) {
+            return drainCo2(maxDrain, action);
+        }
+
+        private FluidStack drainCo2(int maxDrain, FluidAction action) {
+            int stored = engine.getData(STORED_CO2);
+            int amount = Math.min(stored, maxDrain);
+            if (amount <= 0) {
+                return FluidStack.EMPTY;
+            }
+            if (action.execute()) {
+                engine.setData(STORED_CO2, stored - amount);
+                engine.setChanged();
+            }
+            return new FluidStack(ModFluids.CARBON_DIOXIDE.get(), amount);
+        }
+    }
+}

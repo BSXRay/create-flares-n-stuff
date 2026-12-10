@@ -1,0 +1,79 @@
+{
+	"format_version": "1.9.0",
+	"credit": "Made with Blockbench",
+	"parent": "minecraft:block/block",
+	"render_type": "minecraft:cutout",
+	"texture_size": [32, 32],
+	"textures": {
+		"0": "create_flares_n_stuff:block/exhaust",
+		"particle": "create_flares_n_stuff:block/exhaust"
+	},
+	"elements": [
+		{
+			"name": "pipe",
+			"from": [5, 0, 5],
+			"to": [11, 15, 11],
+			"rotation": {"angle": 0, "axis": "y", "origin": [7, 0, 7]},
+			"faces": {
+				"north": {"uv": [4.25, 7, 7.25, 14.5], "texture": "#0"},
+				"east": {"uv": [4.25, 7, 7.25, 14.5], "texture": "#0"},
+				"south": {"uv": [4.25, 7, 7.25, 14.5], "texture": "#0"},
+				"west": {"uv": [4.25, 7, 7.25, 14.5], "texture": "#0"},
+				"up": {"uv": [8, 3, 11, 6], "texture": "#0"},
+				"down": {"uv": [8, 0, 11, 3], "texture": "#0"}
+			}
+		},
+		{
+			"name": "out",
+			"from": [4, 1, 4],
+			"to": [12, 13, 12],
+			"rotation": {"angle": 0, "axis": "y", "origin": [7, -1, 7]},
+			"faces": {
+				"north": {"uv": [4, 0, 8, 6], "texture": "#0"},
+				"east": {"uv": [4, 0, 8, 6], "texture": "#0"},
+				"south": {"uv": [4, 0, 8, 6], "texture": "#0"},
+				"west": {"uv": [4, 0, 8, 6], "texture": "#0"},
+				"up": {"uv": [0, 0, 4, 4], "texture": "#0"},
+				"down": {"uv": [0, 0, 4, 4], "texture": "#0"}
+			}
+		},
+		{
+			"name": "in",
+			"from": [4, 1, 12],
+			"to": [12, 13, 4],
+			"rotation": {"angle": 0, "axis": "z", "origin": [8, 15, 8]},
+			"faces": {
+				"north": {"uv": [4, 6, 8, 0], "rotation": 180, "texture": "#0"},
+				"east": {"uv": [4, 6, 8, 0], "rotation": 180, "texture": "#0"},
+				"south": {"uv": [4, 6, 8, 0], "rotation": 180, "texture": "#0"},
+				"west": {"uv": [4, 6, 8, 0], "rotation": 180, "texture": "#0"},
+				"up": {"uv": [8, 4, 12, 8], "rotation": 90, "texture": "#0"},
+				"down": {"uv": [8, 0, 12, 4], "rotation": 270, "texture": "#0"}
+			}
+		},
+		{
+			"from": [3, 0, 3],
+			"to": [13, 3, 13],
+			"rotation": {"angle": 0, "axis": "y", "origin": [7, 0, 7]},
+			"faces": {
+				"north": {"uv": [8, 0, 13, 1.5], "texture": "#0"},
+				"east": {"uv": [8, 0, 13, 1.5], "texture": "#0"},
+				"south": {"uv": [8, 0, 13, 1.5], "texture": "#0"},
+				"west": {"uv": [8, 0, 13, 1.5], "texture": "#0"},
+				"up": {"uv": [7.25, 9.5, 12.25, 14.5], "texture": "#0"},
+				"down": {"uv": [11, 1.5, 16, 6.5], "texture": "#0"}
+			}
+		}
+	],
+	"groups": [
+		0,
+		{
+			"name": "mesh",
+			"origin": [7, 0, 7],
+			"scope": 0,
+			"color": 0,
+			"children": [1, 2]
+		},
+		3
+	]
+}

@@ -46,7 +46,7 @@ authors="Yumii"
 
 # The description text for the mod (multi line!) (#mandatory)
 description='''
-Flares and more for Create. Burn off excess liquid fuel with a flare-stack flame.
+Flares and more for Create. Burn off excess liquid fuel with a flare-stack flame, and vent carbon dioxide through exhausts.
 '''
 
 # The [[mixins]] block allows you to declare your mixin config to FML so that it gets loaded.
@@ -86,6 +86,14 @@ Flares and more for Create. Burn off excess liquid fuel with a flare-stack flame
     ordering="NONE"
     side="BOTH"
 
+[[mixins]]
+    config="${mod_id}.mixins.json"
+[[dependencies.${mod_id}]]
+    modId="createdieselgenerators"
+    type="optional"
+    versionRange="[1.21.1-1.3,)"
+    ordering="AFTER"
+    side="BOTH"
 [[dependencies.${mod_id}]]
     modId="create"
     type="required"

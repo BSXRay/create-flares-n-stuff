@@ -22,6 +22,11 @@ public final class FlareConfig {
     public static final ModConfigSpec.DoubleValue FLAME_DAMAGE;
     public static final ModConfigSpec.IntValue FLAME_FIRE_SECONDS;
 
+    public static final ModConfigSpec.BooleanValue DIESEL_ENGINES_PRODUCE_CARBON_DIOXIDE;
+    public static final ModConfigSpec.DoubleValue DIESEL_CO2_IDLE_MB_PER_TICK;
+    public static final ModConfigSpec.DoubleValue DIESEL_CO2_FULL_LOAD_MB_PER_TICK;
+    public static final ModConfigSpec.IntValue DIESEL_CO2_TANK_CAPACITY_MB;
+
     private static final String LAVA_FUEL_ID = "minecraft:lava";
     public static final ModConfigSpec.BooleanValue LAVA_FUEL_ENABLED;
     public static final ModConfigSpec.IntValue LAVA_FUEL_BURN_RATE;
@@ -46,6 +51,25 @@ public final class FlareConfig {
                 .defineInRange("flameDamage", 4.0d, 0.0d, 1000.0d);
         FLAME_FIRE_SECONDS = common.comment("How many seconds entities keep burning after touching the flame. 0 = no fire.")
                 .defineInRange("flameFireSeconds", 4, 0, 600);
+        common.pop();
+
+        common.comment("Create Diesel Generators integration (only active if that mod is installed).")
+                .push("createDieselGenerators");
+        DIESEL_ENGINES_PRODUCE_CARBON_DIOXIDE = common.comment(
+                        "If true, Huge Diesel Engines produce carbon dioxide while burning fuel.",
+                        "While on, every side except the shaft side accepts Create pipes: fuel goes in, carbon dioxide can be pumped out.",
+                        "If false, the engine behaves like normal Create Diesel Generators again.")
+                .define("dieselEnginesProduceCarbonDioxide", true);
+        DIESEL_CO2_IDLE_MB_PER_TICK = common.comment(
+                        "Carbon dioxide (mB per tick) a running Huge Diesel Engine produces with no stress load (0% SU used).")
+                .defineInRange("carbonDioxideIdleMbPerTick", 2.0d, 0.0d, 100000.0d);
+        DIESEL_CO2_FULL_LOAD_MB_PER_TICK = common.comment(
+                        "Carbon dioxide (mB per tick) at full stress load (100% of the network's SU used).",
+                        "Between idle and full load the amount scales linearly with the load. Changes apply live.")
+                .defineInRange("carbonDioxideFullLoadMbPerTick", 20.0d, 0.0d, 100000.0d);
+        DIESEL_CO2_TANK_CAPACITY_MB = common.comment(
+                        "Carbon dioxide each Huge Diesel Engine can hold before the excess is lost.")
+                .defineInRange("carbonDioxideTankCapacityMb", 1000, 1, 10000000);
         common.pop();
 
         common.comment("Fuel tables.").push("fuels");
@@ -311,6 +335,22 @@ public final class FlareConfig {
 
     public static double fuelMbPerTickAtFullPower() {
         return orDefault(FUEL_MB_PER_TICK_AT_FULL_POWER);
+    }
+
+    public static boolean dieselEnginesProduceCarbonDioxide() {
+        return orDefault(DIESEL_ENGINES_PRODUCE_CARBON_DIOXIDE);
+    }
+
+    public static double dieselCo2IdleMbPerTick() {
+        return orDefault(DIESEL_CO2_IDLE_MB_PER_TICK);
+    }
+
+    public static double dieselCo2FullLoadMbPerTick() {
+        return orDefault(DIESEL_CO2_FULL_LOAD_MB_PER_TICK);
+    }
+
+    public static int dieselCo2TankCapacityMb() {
+        return orDefault(DIESEL_CO2_TANK_CAPACITY_MB);
     }
 
     public static boolean flameDamageEnabled() {

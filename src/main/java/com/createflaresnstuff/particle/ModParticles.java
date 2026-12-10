@@ -1,6 +1,7 @@
 package com.createflaresnstuff.particle;
 
 import com.createflaresnstuff.CreateFlaresNStuff;
+import com.createflaresnstuff.particle.exhaust.ExhaustSmokeParticleData;
 import com.createflaresnstuff.particle.plume.PlumeParticleData;
 import net.minecraft.core.particles.ParticleType;
 import net.minecraft.core.registries.Registries;
@@ -16,6 +17,9 @@ public final class ModParticles {
     public static final DeferredHolder<ParticleType<?>, ParticleType<PlumeParticleData>> PLUME =
             PARTICLE_TYPES.register("plume", () -> new PlumeParticleData().createType());
 
+    public static final DeferredHolder<ParticleType<?>, ParticleType<ExhaustSmokeParticleData>> EXHAUST_SMOKE =
+            PARTICLE_TYPES.register("exhaust_smoke", () -> new ExhaustSmokeParticleData().createType());
+
     private ModParticles() {
     }
 
@@ -26,5 +30,6 @@ public final class ModParticles {
     /** Nur auf dem Client aufrufen. */
     public static void registerFactories(RegisterParticleProvidersEvent event) {
         new PlumeParticleData().register(PLUME.get(), event);
+        new ExhaustSmokeParticleData().register(EXHAUST_SMOKE.get(), event);
     }
 }

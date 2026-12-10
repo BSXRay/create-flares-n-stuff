@@ -1,5 +1,8 @@
 {
   "block.create_flares_n_stuff.flare": "Flare",
+  "block.create_flares_n_stuff.exhaust": "Auspuff",
+  "fluid.create_flares_n_stuff.carbon_dioxide": "Kohlenstoffdioxid",
+  "item.create_flares_n_stuff.carbon_dioxide_bucket": "Kohlenstoffdioxid-Eimer",
   "itemGroup.create_flares_n_stuff": "Create Flares n Stuff",
   "create_flares_n_stuff.gui.goggles.title.flare_stats": "Flare-Daten:",
   "create_flares_n_stuff.gui.goggles.flare.status": "Status",
@@ -7,5 +10,10 @@
   "create_flares_n_stuff.gui.goggles.flare.status.wrong_fuel": "Falscher Treibstoff",
   "create_flares_n_stuff.gui.goggles.flare.status.not_powered": "Kein Signal",
   "create_flares_n_stuff.gui.goggles.flare.status.working": "Brennt",
-  "create_flares_n_stuff.gui.goggles.flare.fuel_label": "Treibstoff"
+  "create_flares_n_stuff.gui.goggles.flare.fuel_label": "Treibstoff",
+  "create_flares_n_stuff.gui.goggles.title.exhaust_stats": "Auspuff-Daten:",
+  "create_flares_n_stuff.gui.goggles.exhaust.status.venting": "Stößt aus",
+  "create_flares_n_stuff.gui.goggles.exhaust.status.idle": "Leerlauf",
+  "create_flares_n_stuff.gui.goggles.exhaust.current_output": "Aktuell",
+  "create_flares_n_stuff.gui.goggles.diesel_engine.co2_full": "CO2-Speicher voll, Motor gestoppt"
 }

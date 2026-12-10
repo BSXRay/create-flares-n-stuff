@@ -1,11 +1,13 @@
 package com.createflaresnstuff;
 
 import com.createflaresnstuff.client.ClientSetup;
+import com.createflaresnstuff.compat.cdg.DieselEngineCarbonDioxide;
 import com.createflaresnstuff.config.FlareConfig;
 import com.createflaresnstuff.network.SyncFlareFuelsPayload;
 import com.createflaresnstuff.particle.ModParticles;
 import com.createflaresnstuff.registry.ModBlockEntities;
 import com.createflaresnstuff.registry.ModBlocks;
+import com.createflaresnstuff.registry.ModFluids;
 import com.createflaresnstuff.registry.ModItems;
 import com.createflaresnstuff.flare.fuel.FlareFuelManager;
 import com.mojang.logging.LogUtils;
@@ -40,14 +42,20 @@ public class CreateFlaresNStuff {
             () -> CreativeModeTab.builder()
                     .title(Component.translatable("itemGroup." + MODID))
                     .icon(() -> ModItems.FLARE.get().getDefaultInstance())
-                    .displayItems((parameters, output) -> output.accept(ModItems.FLARE.get()))
+                    .displayItems((parameters, output) -> {
+                        output.accept(ModItems.FLARE.get());
+                        output.accept(ModItems.EXHAUST.get());
+                        output.accept(ModFluids.CARBON_DIOXIDE_BUCKET.get());
+                    })
                     .build());
 
     public CreateFlaresNStuff(IEventBus modEventBus, ModContainer modContainer) {
+        ModFluids.register(modEventBus);
         ModBlocks.register(modEventBus);
         ModItems.register(modEventBus);
         ModBlockEntities.register(modEventBus);
         ModParticles.register(modEventBus);
+        DieselEngineCarbonDioxide.register(modEventBus);
         CREATIVE_TABS.register(modEventBus);
 
         modContainer.registerConfig(ModConfig.Type.COMMON, FlareConfig.COMMON_SPEC);

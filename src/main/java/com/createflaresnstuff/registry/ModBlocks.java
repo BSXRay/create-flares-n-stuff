@@ -1,6 +1,7 @@
 package com.createflaresnstuff.registry;
 
 import com.createflaresnstuff.CreateFlaresNStuff;
+import com.createflaresnstuff.block.ExhaustBlock;
 import com.createflaresnstuff.block.FlareBlock;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.block.SoundType;
@@ -20,6 +21,14 @@ public final class ModBlocks {
                     .sound(SoundType.METAL)
                     .strength(5.5f, 4.0f)
                     .lightLevel(state -> state.getValue(FlareBlock.LIT) ? 15 : 0)
+                    .noOcclusion()));
+
+    public static final DeferredBlock<ExhaustBlock> EXHAUST = BLOCKS.register("exhaust",
+            () -> new ExhaustBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.METAL)
+                    .requiresCorrectToolForDrops()
+                    .sound(SoundType.METAL)
+                    .strength(3.0f, 4.0f)
                     .noOcclusion()));
 
     /** Alte ID aus der Thruster-Zeit, damit bereits gesetzte Bloecke in Welten erhalten bleiben. */

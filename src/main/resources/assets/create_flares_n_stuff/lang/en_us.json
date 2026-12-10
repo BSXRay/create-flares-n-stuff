@@ -1,5 +1,8 @@
 {
   "block.create_flares_n_stuff.flare": "Flare",
+  "block.create_flares_n_stuff.exhaust": "Exhaust",
+  "fluid.create_flares_n_stuff.carbon_dioxide": "Carbon Dioxide",
+  "item.create_flares_n_stuff.carbon_dioxide_bucket": "Carbon Dioxide Bucket",
   "itemGroup.create_flares_n_stuff": "Create Flares n Stuff",
   "create_flares_n_stuff.gui.goggles.title.flare_stats": "Flare Stats:",
   "create_flares_n_stuff.gui.goggles.flare.status": "Status",
@@ -7,5 +10,10 @@
   "create_flares_n_stuff.gui.goggles.flare.status.wrong_fuel": "Wrong Fuel",
   "create_flares_n_stuff.gui.goggles.flare.status.not_powered": "Not Powered",
   "create_flares_n_stuff.gui.goggles.flare.status.working": "Burning",
-  "create_flares_n_stuff.gui.goggles.flare.fuel_label": "Fuel"
+  "create_flares_n_stuff.gui.goggles.flare.fuel_label": "Fuel",
+  "create_flares_n_stuff.gui.goggles.title.exhaust_stats": "Exhaust Stats:",
+  "create_flares_n_stuff.gui.goggles.exhaust.status.venting": "Venting",
+  "create_flares_n_stuff.gui.goggles.exhaust.status.idle": "Idle",
+  "create_flares_n_stuff.gui.goggles.exhaust.current_output": "Current",
+  "create_flares_n_stuff.gui.goggles.diesel_engine.co2_full": "CO2 storage full, engine stopped"
 }

@@ -22,3 +22,6 @@ repo/
 Thumbs.db
 # Local backups
 backups/
+
+# Lokale Mod-Jars (nicht committen)
+libs/

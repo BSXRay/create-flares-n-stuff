@@ -10,6 +10,7 @@ public final class ModItems {
     public static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(CreateFlaresNStuff.MODID);
 
     public static final DeferredItem<BlockItem> FLARE = ITEMS.registerSimpleBlockItem("flare", ModBlocks.FLARE);
+    public static final DeferredItem<BlockItem> EXHAUST = ITEMS.registerSimpleBlockItem("exhaust", ModBlocks.EXHAUST);
 
     private ModItems() {
     }

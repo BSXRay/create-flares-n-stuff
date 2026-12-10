@@ -1,6 +1,6 @@
 # Create Flares n Stuff
 
-A NeoForge 1.21.1 addon for [Create](https://modrinth.com/mod/create) that adds a **Flare**: a block that burns off excess liquid fuel with a flame like an oil-rig flare stack.
+A NeoForge 1.21.1 addon for [Create](https://modrinth.com/mod/create) that adds a **Flare**, a block that burns off excess liquid fuel with a flame like an oil-rig flare stack, and an **Exhaust** that vents carbon dioxide as smoke.
 
 ## Features
 
@@ -15,6 +15,22 @@ A NeoForge 1.21.1 addon for [Create](https://modrinth.com/mod/create) that adds 
 - **Fuels.** Lava works out of the box. Fuels from other mods are recognised when those mods are installed: TFMG, Create Diesel Generators, Create Crafts & Additions, Immersive Engineering, Mekanism, Northstar, Stellaris and others. Datapacks can add more under `data/<namespace>/flare_fuels`.
 - **Goggles tooltip.** With Create's goggles you can see the status, the tank contents and the fuel burned per tick.
 - **Creative tab.** The mod has its own creative inventory tab, "Create Flares n Stuff".
+
+### Exhaust and carbon dioxide
+
+- **Carbon dioxide.** A gas that only exists in tanks and pipes. It cannot be placed in the world. A carbon dioxide bucket can fill tanks, for example a creative fluid tank.
+- **Exhaust block.** An open pipe end that points away from the face you place it on. It takes carbon dioxide from Create pipes on any side and vents everything it receives, with no limit.
+- **Exhaust smoke.** Dark, puffing smoke that scales with the flow: a thin wisp at 1 mB/t, a thick plume at hundreds of mB/t, and it keeps growing beyond that.
+- **Exhaust tooltip.** With goggles you see the status and the current output in mB/t.
+
+### Create Diesel Generators integration (optional)
+
+If [Create: Diesel Generators](https://modrinth.com/mod/create-diesel-generators) is installed:
+
+- **Huge Diesel Engines produce carbon dioxide** while running, between an idle rate and a full-load rate depending on how much of the network's stress capacity (SU) is used.
+- **Every side except the shaft side takes pipes.** Fuel goes in; pumps pulling from the engine only get carbon dioxide, never fuel.
+- **Full storage stops the engine.** When its carbon dioxide storage is full, the engine stops like an engine without fuel and starts again below 90 %.
+- **Goggles tooltip** shows the stored carbon dioxide and a warning when the engine has stopped.
 
 ## Configuration
 
@@ -32,11 +48,21 @@ A NeoForge 1.21.1 addon for [Create](https://modrinth.com/mod/create) that adds 
 
 Changes to burn rates and damage take effect immediately. Newly added fuels need `/reload`.
 
+Create Diesel Generators integration (`[createDieselGenerators]`):
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `dieselEnginesProduceCarbonDioxide` | `true` | Huge Diesel Engines produce carbon dioxide; if off, they behave like normal CDG engines |
+| `carbonDioxideIdleMbPerTick` | `2.0` | mB/t at 0 % stress load |
+| `carbonDioxideFullLoadMbPerTick` | `20.0` | mB/t at 100 % stress load (linear in between) |
+| `carbonDioxideTankCapacityMb` | `1000` | carbon dioxide an engine can store before it stops |
+
 ## Requirements
 
 - Minecraft 1.21.1
 - NeoForge 21.1.219 or newer
 - Create 6.0.10 or newer
+- Optional: Create: Diesel Generators 1.21.1-1.3 or newer
 
 ## Building
 
@@ -45,6 +71,7 @@ Changes to burn rates and damage take effect immediately. Newly added fuels need
 ```
 
 Gradle 9 needs a JDK 21 to run. The built jar ends up in `build/libs/`.
+Create Diesel Generators is downloaded from the Modrinth Maven for compiling and the dev client; it is not bundled in the jar.
 
 ## License and attribution
 
@@ -76,9 +103,12 @@ with the additional distribution permission described in
 | `models/block/flare.json` | thruster block model | renamed; texture references point to this mod; the particle texture now uses the flare texture |
 | `textures/block/flare.png` | thruster texture | renamed only, otherwise unchanged |
 | `textures/particle/plume/plume5.png`, `plume6.png` (+ `_grayscale`) | plume particle textures | unchanged; the unused frames 1–4 were removed |
-| `textures/particle/smoke/big_smoke_{2,4,5,6,7,8,9}.png` | smoke particle textures | unchanged; unused frames were removed |
+| `textures/particle/smoke/big_smoke_{2,4,5,6,7,8,9}.png` | smoke particle textures | unchanged; unused frames were removed; also used for the exhaust smoke (`particles/exhaust_smoke.json`), tinted dark gray in code |
 
-These adapted assets stay under CC BY-NC-SA 4.0. Lang files and all other non-code material created for this mod are also released under CC BY-NC-SA 4.0.
+These adapted assets stay under CC BY-NC-SA 4.0. Lang files and all other non-code material created for this mod are also released under CC BY-NC-SA 4.0. Created for this mod:
+
+- the Exhaust block model and texture (`models/block/exhaust.json`, `textures/block/exhaust.png`)
+- the carbon dioxide fluid texture (`textures/fluid/carbon_dioxide.png`), generated procedurally
 
 ### Changes compared to the original (code)
 
@@ -94,3 +124,5 @@ These adapted assets stay under CC BY-NC-SA 4.0. Lang files and all other non-co
   - flame damage
   - live config reload for burn rates
   - its own creative tab
+  - the Exhaust block, the carbon dioxide fluid and the exhaust smoke particle
+  - the optional Create Diesel Generators integration (a small mixin on the Huge Diesel Engine and a read-only accessor on Create's kinetic block entity)
