@@ -26,6 +26,8 @@ import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
+import net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction;
+import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import net.neoforged.neoforge.registries.NeoForgeRegistries;
@@ -86,20 +88,19 @@ public final class DieselEngineCarbonDioxide {
     }
 
     /**
-     * Wenn CO2 oder Luftbedarf an ist: alle Seiten ausser der Wellenseite nehmen Rohre an.
-     * Treibstoff und Luft gehen rein, CO2 kommt raus. Wenn beides aus ist: null, dann gilt das normale Verhalten von CDG.
+     * Alle Seiten ausser der Wellenseite nehmen Rohre an, fuer den ganzen Engine-Verbund.
+     * Treibstoff und Luft gehen rein, CO2 kommt raus.
      */
     @Nullable
     private static IFluidHandler getEngineHandler(BlockEntity engine, @Nullable Direction side) {
-        if (side == null || !(isEnabled() || DieselEngineAir.isRequired())) {
+        if (side == null) {
             return null;
         }
         Direction shaftSide = getShaftSide(engine.getBlockState());
         if (shaftSide == null || side == shaftSide) {
             return null;
         }
-        IFluidHandler fuel = CdgEngineAccess.fuelTank(engine);
-        return fuel == null ? null : new EngineHandler(engine, fuel);
+        return CdgEngineAccess.fuelTank(engine) == null ? null : new EngineHandler(engine);
     }
 
     /** Die Huge Diesel Engine zeigt mit FACING auf ihre Welle. */
@@ -201,11 +202,51 @@ public final class DieselEngineCarbonDioxide {
         engine.setChanged();
     }
 
+    /** CO2 aus einer einzelnen Engine abziehen. */
+    private static int drainCo2(BlockEntity engine, int maxDrain, FluidAction action) {
+        int stored = engine.getData(STORED_CO2);
+        int amount = Math.min(stored, maxDrain);
+        if (amount <= 0) {
+            return 0;
+        }
+        if (action.execute()) {
+            engine.setData(STORED_CO2, stored - amount);
+            engine.setChanged();
+        }
+        return amount;
+    }
+
     /**
-     * Kombinierter Handler: Tank 0 ist der Treibstoff (fuellen), Tank 1 das CO2 (abpumpen), Tank 2 die Luft (fuellen).
-     * Ungezieltes Abpumpen liefert nur CO2, damit Pumpen keinen Treibstoff absaugen.
+     * Kombinierter Handler fuer den ganzen Engine-Verbund (siehe {@link EngineGroup}): Tank 0 ist der Treibstoff
+     * (fuellen), Tank 1 das CO2 (abpumpen), Tank 2 die Luft (fuellen). Alles wird gleichmaessig auf die Engines
+     * verteilt bzw. aus allen gesammelt. Ungezieltes Abpumpen liefert nur CO2, damit Pumpen keinen Treibstoff absaugen.
      */
-    private record EngineHandler(BlockEntity engine, IFluidHandler fuel) implements IFluidHandler {
+    private static final class EngineHandler implements IFluidHandler {
+        private final BlockEntity engine;
+        private List<? extends BlockEntity> members = List.of();
+        private long membersTick = Long.MIN_VALUE;
+
+        private EngineHandler(BlockEntity engine) {
+            this.engine = engine;
+        }
+
+        /** Verbund einmal pro Tick neu bestimmen; Rohre fragen oft mehrmals pro Tick. */
+        private List<? extends BlockEntity> members() {
+            Level level = engine.getLevel();
+            if (level == null) {
+                return List.of(engine);
+            }
+            long tick = level.getGameTime();
+            if (tick != membersTick) {
+                membersTick = tick;
+                members = EngineGroup.collect(level, engine.getBlockPos());
+                if (members.isEmpty()) {
+                    members = List.of(engine);
+                }
+            }
+            return members;
+        }
+
         @Override
         public int getTanks() {
             return 3;
@@ -214,25 +255,54 @@ public final class DieselEngineCarbonDioxide {
         @Override
         public FluidStack getFluidInTank(int tank) {
             if (tank == 0) {
-                return fuel.getFluidInTank(0);
+                FluidStack result = FluidStack.EMPTY;
+                for (BlockEntity member : members()) {
+                    IFluidHandler fuel = CdgEngineAccess.fuelTank(member);
+                    FluidStack stack = fuel == null ? FluidStack.EMPTY : fuel.getFluidInTank(0);
+                    if (stack.isEmpty()) {
+                        continue;
+                    }
+                    if (result.isEmpty()) {
+                        result = stack.copy();
+                    } else if (FluidStack.isSameFluidSameComponents(result, stack)) {
+                        result.grow(stack.getAmount());
+                    }
+                }
+                return result;
             }
             if (tank == 2) {
-                return DieselEngineAir.tankContents(engine);
+                if (!DieselEngineAir.isRequired()) {
+                    return FluidStack.EMPTY;
+                }
+                int total = 0;
+                for (BlockEntity member : members()) {
+                    total += DieselEngineAir.getStored(member);
+                }
+                return total <= 0 ? FluidStack.EMPTY : new FluidStack(ModFluids.AIR.get(), total);
             }
             if (!isEnabled()) {
                 return FluidStack.EMPTY;
             }
-            int stored = engine.getData(STORED_CO2);
-            return stored <= 0 ? FluidStack.EMPTY : new FluidStack(ModFluids.CARBON_DIOXIDE.get(), stored);
+            int total = 0;
+            for (BlockEntity member : members()) {
+                total += member.getData(STORED_CO2);
+            }
+            return total <= 0 ? FluidStack.EMPTY : new FluidStack(ModFluids.CARBON_DIOXIDE.get(), total);
         }
 
         @Override
         public int getTankCapacity(int tank) {
-            return switch (tank) {
-                case 0 -> fuel.getTankCapacity(0);
-                case 2 -> DieselEngineAir.getCapacity();
-                default -> FlareConfig.dieselCo2TankCapacityMb();
-            };
+            List<? extends BlockEntity> group = members();
+            if (tank == 0) {
+                int total = 0;
+                for (BlockEntity member : group) {
+                    IFluidHandler fuel = CdgEngineAccess.fuelTank(member);
+                    total += fuel == null ? 0 : fuel.getTankCapacity(0);
+                }
+                return total;
+            }
+            int perEngine = tank == 2 ? DieselEngineAir.getCapacity() : FlareConfig.dieselCo2TankCapacityMb();
+            return perEngine * group.size();
         }
 
         @Override
@@ -240,7 +310,11 @@ public final class DieselEngineCarbonDioxide {
             if (tank == 2) {
                 return DieselEngineAir.isRequired() && stack.is(ModFluids.AIR.get());
             }
-            return tank == 0 && fuel.isFluidValid(0, stack);
+            if (tank != 0) {
+                return false;
+            }
+            IFluidHandler fuel = CdgEngineAccess.fuelTank(engine);
+            return fuel != null && fuel.isFluidValid(0, stack);
         }
 
         @Override
@@ -249,9 +323,13 @@ public final class DieselEngineCarbonDioxide {
                 return 0;
             }
             if (resource.is(ModFluids.AIR.get())) {
-                return DieselEngineAir.fill(engine, resource, action);
+                return EngineGroup.spread(members(), resource.getAmount(), action,
+                        (member, amount, act) -> DieselEngineAir.fill(member, resource.copyWithAmount(amount), act));
             }
-            return fuel.fill(resource, action);
+            return EngineGroup.spread(members(), resource.getAmount(), action, (member, amount, act) -> {
+                IFluidHandler fuel = CdgEngineAccess.fuelTank(member);
+                return fuel == null ? 0 : fuel.fill(resource.copyWithAmount(amount), act);
+            });
         }
 
         @Override
@@ -260,33 +338,25 @@ public final class DieselEngineCarbonDioxide {
                 return FluidStack.EMPTY;
             }
             if (resource.is(ModFluids.CARBON_DIOXIDE.get())) {
-                return drainCo2(resource.getAmount(), action);
+                return drain(resource.getAmount(), action);
             }
             if (resource.is(ModFluids.AIR.get())) {
                 return FluidStack.EMPTY;
             }
-            return fuel.drain(resource, action);
+            int drained = EngineGroup.spread(members(), resource.getAmount(), action, (member, amount, act) -> {
+                IFluidHandler fuel = CdgEngineAccess.fuelTank(member);
+                return fuel == null ? 0 : fuel.drain(resource.copyWithAmount(amount), act).getAmount();
+            });
+            return drained <= 0 ? FluidStack.EMPTY : resource.copyWithAmount(drained);
         }
 
         @Override
         public FluidStack drain(int maxDrain, FluidAction action) {
-            return drainCo2(maxDrain, action);
-        }
-
-        private FluidStack drainCo2(int maxDrain, FluidAction action) {
             if (!isEnabled()) {
                 return FluidStack.EMPTY;
             }
-            int stored = engine.getData(STORED_CO2);
-            int amount = Math.min(stored, maxDrain);
-            if (amount <= 0) {
-                return FluidStack.EMPTY;
-            }
-            if (action.execute()) {
-                engine.setData(STORED_CO2, stored - amount);
-                engine.setChanged();
-            }
-            return new FluidStack(ModFluids.CARBON_DIOXIDE.get(), amount);
+            int drained = EngineGroup.spread(members(), maxDrain, action, DieselEngineCarbonDioxide::drainCo2);
+            return drained <= 0 ? FluidStack.EMPTY : new FluidStack(ModFluids.CARBON_DIOXIDE.get(), drained);
         }
     }
 }

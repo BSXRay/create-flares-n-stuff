@@ -21,7 +21,7 @@ public class CompatMixinPlugin implements IMixinConfigPlugin {
 
     @Override
     public boolean shouldApplyMixin(String targetClassName, String mixinClassName) {
-        if (mixinClassName.endsWith("HugeDieselEngineMixin")) {
+        if (mixinClassName.endsWith("HugeDieselEngineMixin") || mixinClassName.endsWith("HugeDieselEngineBlockMixin")) {
             return isLoaded("createdieselgenerators");
         }
         return true;

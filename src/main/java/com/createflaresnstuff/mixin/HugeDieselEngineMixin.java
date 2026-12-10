@@ -4,10 +4,13 @@ import java.util.List;
 
 import com.createflaresnstuff.compat.cdg.DieselEngineAir;
 import com.createflaresnstuff.compat.cdg.DieselEngineCarbonDioxide;
+import com.createflaresnstuff.compat.cdg.EngineGroup;
 import com.jesz.createdieselgenerators.content.diesel_engine.huge.HugeDieselEngineBlockEntity;
 import com.jesz.createdieselgenerators.content.diesel_engine.huge.PoweredEngineShaftBlockEntity;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import net.minecraft.core.HolderLookup;
+import com.simibubi.create.foundation.utility.CreateLang;
+import net.minecraft.ChatFormatting;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import org.spongepowered.asm.mixin.Mixin;
@@ -195,6 +198,15 @@ public abstract class HugeDieselEngineMixin {
 
     @Inject(method = "addToGoggleTooltip", at = @At("RETURN"), cancellable = true)
     private void cfns$addCo2Tooltip(List<Component> tooltip, boolean isPlayerSneaking, CallbackInfoReturnable<Boolean> cir) {
+        HugeDieselEngineBlockEntity self = cfns$self();
+        int groupSize = self.getLevel() == null ? 1 : EngineGroup.size(self.getLevel(), self.getBlockPos());
+        if (groupSize > 1) {
+            CreateLang.builder()
+                    .add(Component.translatable("create_flares_n_stuff.gui.goggles.diesel_engine.group", groupSize)
+                            .withStyle(ChatFormatting.GRAY))
+                    .forGoggles(tooltip);
+            cir.setReturnValue(true);
+        }
         if (!cfns$clientEnabled && !cfns$clientAirRequired) {
             return;
         }
