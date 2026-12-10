@@ -25,5 +25,6 @@
   "create_flares_n_stuff.gui.goggles.air_intake.consumption": "Total consumption:",
   "create_flares_n_stuff.gui.goggles.diesel_engine.air_usage": "Consumption:",
   "create_flares_n_stuff.gui.goggles.diesel_engine.co2_output": "Output:",
-  "create_flares_n_stuff.gui.goggles.diesel_engine.group": "Engine group: %s engines (shared pipes and redstone)"
+  "create_flares_n_stuff.gui.goggles.diesel_engine.group": "Engine group: %s engines (shared pipes and redstone)",
+  "create_flares_n_stuff.gui.goggles.diesel_engine.air_reserve": "Reserve:"
 }

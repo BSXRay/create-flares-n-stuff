@@ -69,6 +69,12 @@ public abstract class HugeDieselEngineMixin {
     private int cfns$clientAir;
     @Unique
     private int cfns$clientAirCapacity;
+    @Unique
+    private int cfns$clientAirReserve;
+    @Unique
+    private int cfns$clientAirMaxReserve;
+    @Unique
+    private int cfns$lastSyncedReserve = -1;
 
     @Unique
     private HugeDieselEngineBlockEntity cfns$self() {
@@ -142,16 +148,18 @@ public abstract class HugeDieselEngineMixin {
 
         int co2 = DieselEngineCarbonDioxide.getStored(self);
         int air = DieselEngineAir.getStored(self);
+        int reserve = DieselEngineAir.getReserve(self);
         boolean sync = cfns$blocked != wasBlocked || cfns$airStarved != wasStarved;
         if (++cfns$syncTimer >= CFNS_SYNC_INTERVAL) {
             cfns$syncTimer = 0;
-            sync |= co2 != cfns$lastSyncedCo2 || air != cfns$lastSyncedAir
+            sync |= co2 != cfns$lastSyncedCo2 || air != cfns$lastSyncedAir || reserve != cfns$lastSyncedReserve
                     || Math.abs(cfns$airRate - cfns$lastSyncedAirRate) > 0.05f
                     || Math.abs(cfns$co2Rate - cfns$lastSyncedCo2Rate) > 0.05f;
         }
         if (sync) {
             cfns$lastSyncedCo2 = co2;
             cfns$lastSyncedAir = air;
+            cfns$lastSyncedReserve = reserve;
             cfns$lastSyncedAirRate = cfns$airRate;
             cfns$lastSyncedCo2Rate = cfns$co2Rate;
             self.sendData();
@@ -172,6 +180,8 @@ public abstract class HugeDieselEngineMixin {
             tag.putInt("CfnsAir", DieselEngineAir.getStored(self));
             tag.putInt("CfnsAirCapacity", DieselEngineAir.getCapacity());
             tag.putBoolean("CfnsAirStarved", cfns$airStarved);
+            tag.putInt("CfnsAirReserve", DieselEngineAir.getReserve(self));
+            tag.putInt("CfnsAirMaxReserve", DieselEngineAir.getMaxReserve());
             tag.putFloat("CfnsAirRate", cfns$airRate);
             tag.putFloat("CfnsCo2Rate", cfns$co2Rate);
         }
@@ -188,6 +198,8 @@ public abstract class HugeDieselEngineMixin {
             cfns$clientAir = tag.getInt("CfnsAir");
             cfns$clientAirCapacity = tag.getInt("CfnsAirCapacity");
             cfns$airStarved = tag.getBoolean("CfnsAirStarved");
+            cfns$clientAirReserve = tag.getInt("CfnsAirReserve");
+            cfns$clientAirMaxReserve = tag.getInt("CfnsAirMaxReserve");
             cfns$airRate = tag.getFloat("CfnsAirRate");
             cfns$co2Rate = tag.getFloat("CfnsCo2Rate");
             cfns$blocked = cfns$co2Full || cfns$airStarved;
@@ -211,7 +223,8 @@ public abstract class HugeDieselEngineMixin {
             return;
         }
         if (cfns$clientAirRequired) {
-            DieselEngineAir.addTooltip(tooltip, cfns$clientAir, cfns$clientAirCapacity, cfns$airStarved, cfns$airRate);
+            DieselEngineAir.addTooltip(tooltip, cfns$clientAir, cfns$clientAirCapacity, cfns$airStarved, cfns$airRate,
+                    cfns$clientAirReserve, cfns$clientAirMaxReserve);
         }
         if (cfns$clientEnabled) {
             DieselEngineCarbonDioxide.addTooltip(tooltip, cfns$clientCo2, cfns$clientCapacity, cfns$co2Full, cfns$co2Rate);

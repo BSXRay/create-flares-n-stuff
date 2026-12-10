@@ -38,9 +38,9 @@ If [Create: Diesel Generators](https://modrinth.com/mod/create-diesel-generators
 - **Huge Diesel Engines produce carbon dioxide** while running, between an idle rate and a full-load rate depending on how much of the network's stress capacity (SU) is used.
 - **Every side except the shaft side takes pipes.** Fuel goes in; pumps pulling from the engine only get carbon dioxide, never fuel.
 - **Full storage stops the engine.** When its carbon dioxide storage is full, the engine stops like an engine without fuel and starts again below 90 %.
-- **Engines need air** (can be turned off). Air is piped in through the same sides as fuel. Without enough air the engine stops and starts again once it has air for about a second. Under stress load it uses a little more air.
+- **Engines need air** (can be turned off). Air is piped in through the same sides as fuel. Without air the engine keeps running on a 30-second reserve, then stops and starts again once it has air for about a second. The reserve is full again as soon as the engine's air tank is at least 45 % full (configurable). Under stress load it uses a little more air.
 - **Engines next to each other share everything.** Huge Diesel Engines that touch form a group. Fuel, air and carbon dioxide pipes can go on any engine of the group and serve all of them; fluids are spread evenly. Redstone works the same way: a lever on any engine turns off the whole group, and with CDG's analog speed control the strongest signal anywhere on the group sets the speed of all engines.
-- **Goggles tooltip** shows the group size, stored air and carbon dioxide, the current air consumption and carbon dioxide output in mB/t, and a warning when the engine has stopped.
+- **Goggles tooltip** shows the group size, stored air and carbon dioxide, the air reserve, the current air consumption and carbon dioxide output in mB/t, and a warning when the engine has stopped.
 
 ## Configuration
 
@@ -79,6 +79,8 @@ Create Diesel Generators integration (`[createDieselGenerators]`):
 | `airIdleMbPerTick` | `20.0` | air used per tick at 0 % stress load |
 | `airFullLoadMbPerTick` | `25.0` | air used per tick at 100 % stress load (linear in between) |
 | `airTankCapacityMb` | `1000` | air an engine can store |
+| `airReserveSeconds` | `30` | seconds an engine keeps running without air (0 = stop at once) |
+| `airReserveResetPercent` | `45` | how full the air tank must be to refill the reserve |
 
 ## Requirements
 

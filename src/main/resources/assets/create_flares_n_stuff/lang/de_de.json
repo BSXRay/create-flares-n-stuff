@@ -25,5 +25,6 @@
   "create_flares_n_stuff.gui.goggles.air_intake.consumption": "Gesamtverbrauch:",
   "create_flares_n_stuff.gui.goggles.diesel_engine.air_usage": "Verbrauch:",
   "create_flares_n_stuff.gui.goggles.diesel_engine.co2_output": "Erzeugung:",
-  "create_flares_n_stuff.gui.goggles.diesel_engine.group": "Verbund: %s Engines (gemeinsame Rohre und Redstone)"
+  "create_flares_n_stuff.gui.goggles.diesel_engine.group": "Verbund: %s Engines (gemeinsame Rohre und Redstone)",
+  "create_flares_n_stuff.gui.goggles.diesel_engine.air_reserve": "Reserve:"
 }

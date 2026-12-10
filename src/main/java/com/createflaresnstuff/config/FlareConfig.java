@@ -30,6 +30,8 @@ public final class FlareConfig {
     public static final ModConfigSpec.DoubleValue DIESEL_AIR_IDLE_MB_PER_TICK;
     public static final ModConfigSpec.DoubleValue DIESEL_AIR_FULL_LOAD_MB_PER_TICK;
     public static final ModConfigSpec.IntValue DIESEL_AIR_TANK_CAPACITY_MB;
+    public static final ModConfigSpec.IntValue DIESEL_AIR_RESERVE_SECONDS;
+    public static final ModConfigSpec.IntValue DIESEL_AIR_RESERVE_RESET_PERCENT;
 
     public static final ModConfigSpec.DoubleValue AIR_INTAKE_SMALL_MB_PER_TICK;
     public static final ModConfigSpec.DoubleValue AIR_INTAKE_MEDIUM_MB_PER_TICK;
@@ -105,6 +107,13 @@ public final class FlareConfig {
                 .defineInRange("airFullLoadMbPerTick", 25.0d, 0.0d, 100000.0d);
         DIESEL_AIR_TANK_CAPACITY_MB = common.comment("Air each Huge Diesel Engine can hold.")
                 .defineInRange("airTankCapacityMb", 1000, 1, 10000000);
+        DIESEL_AIR_RESERVE_SECONDS = common.comment(
+                        "How many seconds a Huge Diesel Engine keeps running without air before it stops.",
+                        "The reserve is full again once the air tank is filled to airReserveResetPercent.")
+                .defineInRange("airReserveSeconds", 30, 0, 3600);
+        DIESEL_AIR_RESERVE_RESET_PERCENT = common.comment(
+                        "How full (in percent) an engine's air tank must be to refill the air reserve.")
+                .defineInRange("airReserveResetPercent", 45, 0, 100);
         common.pop();
 
         common.comment("Fuel tables.").push("fuels");
@@ -402,6 +411,14 @@ public final class FlareConfig {
 
     public static int dieselAirTankCapacityMb() {
         return orDefault(DIESEL_AIR_TANK_CAPACITY_MB);
+    }
+
+    public static int dieselAirReserveSeconds() {
+        return orDefault(DIESEL_AIR_RESERVE_SECONDS);
+    }
+
+    public static int dieselAirReserveResetPercent() {
+        return orDefault(DIESEL_AIR_RESERVE_RESET_PERCENT);
     }
 
     /** Luft in mB/t bei 256 RPM fuer Durchmesser 1, 2 oder 3. */
