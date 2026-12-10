@@ -46,7 +46,7 @@ authors="Yumii"
 
 # The description text for the mod (multi line!) (#mandatory)
 description='''
-Flares and more for Create. Burn off excess liquid fuel with a flare-stack flame, and vent carbon dioxide through exhausts.
+Flares and more for Create. Burn off excess liquid fuel with a flare-stack flame, vent carbon dioxide through exhausts, and feed diesel engines with air from shaft-driven air intakes.
 '''
 
 # The [[mixins]] block allows you to declare your mixin config to FML so that it gets loaded.

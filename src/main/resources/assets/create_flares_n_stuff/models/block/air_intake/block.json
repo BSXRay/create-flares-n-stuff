@@ -1,0 +1,198 @@
+{
+	"textures": {
+		"0": "create_flares_n_stuff:block/air_intake/air_intake_small",
+		"particle": "create_flares_n_stuff:block/air_intake/air_intake_small"
+	},
+	"render_type": "minecraft:cutout",
+	"elements": [
+		{
+			"name": "casing",
+			"from": [
+				0,
+				1,
+				0
+			],
+			"to": [
+				16,
+				16,
+				16
+			],
+			"faces": {
+				"north": {
+					"uv": [
+						8,
+						0,
+						16,
+						7.5
+					],
+					"texture": "#0"
+				},
+				"south": {
+					"uv": [
+						8,
+						0,
+						16,
+						7.5
+					],
+					"texture": "#0"
+				},
+				"east": {
+					"uv": [
+						8,
+						0,
+						16,
+						7.5
+					],
+					"texture": "#0"
+				},
+				"west": {
+					"uv": [
+						8,
+						0,
+						16,
+						7.5
+					],
+					"texture": "#0"
+				},
+				"up": {
+					"uv": [
+						0,
+						0,
+						8,
+						8
+					],
+					"texture": "#0"
+				},
+				"down": {
+					"uv": [
+						0,
+						8,
+						8,
+						16
+					],
+					"texture": "#0"
+				}
+			}
+		},
+		{
+			"name": "inner_floor",
+			"from": [
+				1.5,
+				3,
+				1.5
+			],
+			"to": [
+				14.5,
+				3,
+				14.5
+			],
+			"faces": {
+				"up": {
+					"uv": [
+						8.75,
+						8.75,
+						15.25,
+						15.25
+					],
+					"texture": "#0"
+				}
+			}
+		},
+		{
+			"name": "inner_west",
+			"from": [
+				1.75,
+				3,
+				1.5
+			],
+			"to": [
+				1.75,
+				16,
+				14.5
+			],
+			"faces": {
+				"east": {
+					"uv": [
+						8.75,
+						8.75,
+						15.25,
+						15.25
+					],
+					"texture": "#0"
+				}
+			}
+		},
+		{
+			"name": "inner_east",
+			"from": [
+				14.25,
+				3,
+				1.5
+			],
+			"to": [
+				14.25,
+				16,
+				14.5
+			],
+			"faces": {
+				"west": {
+					"uv": [
+						8.75,
+						8.75,
+						15.25,
+						15.25
+					],
+					"texture": "#0"
+				}
+			}
+		},
+		{
+			"name": "inner_north",
+			"from": [
+				1.5,
+				3,
+				1.75
+			],
+			"to": [
+				14.5,
+				16,
+				1.75
+			],
+			"faces": {
+				"south": {
+					"uv": [
+						8.75,
+						8.75,
+						15.25,
+						15.25
+					],
+					"texture": "#0"
+				}
+			}
+		},
+		{
+			"name": "inner_south",
+			"from": [
+				1.5,
+				3,
+				14.25
+			],
+			"to": [
+				14.5,
+				16,
+				14.25
+			],
+			"faces": {
+				"north": {
+					"uv": [
+						8.75,
+						8.75,
+						15.25,
+						15.25
+					],
+					"texture": "#0"
+				}
+			}
+		}
+	]
+}

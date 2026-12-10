@@ -15,5 +15,14 @@
   "create_flares_n_stuff.gui.goggles.exhaust.status.venting": "Stößt aus",
   "create_flares_n_stuff.gui.goggles.exhaust.status.idle": "Leerlauf",
   "create_flares_n_stuff.gui.goggles.exhaust.current_output": "Aktuell",
-  "create_flares_n_stuff.gui.goggles.diesel_engine.co2_full": "CO2-Speicher voll, Motor gestoppt"
+  "create_flares_n_stuff.gui.goggles.diesel_engine.co2_full": "CO2-Speicher voll, Motor gestoppt",
+  "block.create_flares_n_stuff.air_intake": "Lufteinlass",
+  "fluid.create_flares_n_stuff.air": "Luft",
+  "item.create_flares_n_stuff.air_bucket": "Lufteimer",
+  "create_flares_n_stuff.gui.goggles.title.air_intake_stats": "Lufteinlass-Werte:",
+  "create_flares_n_stuff.gui.goggles.air_intake.production": "Ausgabe:",
+  "create_flares_n_stuff.gui.goggles.diesel_engine.air_missing": "Zu wenig Luft, Motor gestoppt",
+  "create_flares_n_stuff.gui.goggles.air_intake.consumption": "Gesamtverbrauch:",
+  "create_flares_n_stuff.gui.goggles.diesel_engine.air_usage": "Verbrauch:",
+  "create_flares_n_stuff.gui.goggles.diesel_engine.co2_output": "Erzeugung:"
 }

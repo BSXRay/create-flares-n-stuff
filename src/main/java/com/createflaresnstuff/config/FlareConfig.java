@@ -26,6 +26,15 @@ public final class FlareConfig {
     public static final ModConfigSpec.DoubleValue DIESEL_CO2_IDLE_MB_PER_TICK;
     public static final ModConfigSpec.DoubleValue DIESEL_CO2_FULL_LOAD_MB_PER_TICK;
     public static final ModConfigSpec.IntValue DIESEL_CO2_TANK_CAPACITY_MB;
+    public static final ModConfigSpec.BooleanValue DIESEL_ENGINES_REQUIRE_AIR;
+    public static final ModConfigSpec.DoubleValue DIESEL_AIR_IDLE_MB_PER_TICK;
+    public static final ModConfigSpec.DoubleValue DIESEL_AIR_FULL_LOAD_MB_PER_TICK;
+    public static final ModConfigSpec.IntValue DIESEL_AIR_TANK_CAPACITY_MB;
+
+    public static final ModConfigSpec.DoubleValue AIR_INTAKE_SMALL_MB_PER_TICK;
+    public static final ModConfigSpec.DoubleValue AIR_INTAKE_MEDIUM_MB_PER_TICK;
+    public static final ModConfigSpec.DoubleValue AIR_INTAKE_LARGE_MB_PER_TICK;
+    public static final ModConfigSpec.IntValue AIR_INTAKE_TANK_CAPACITY_MB;
 
     private static final String LAVA_FUEL_ID = "minecraft:lava";
     public static final ModConfigSpec.BooleanValue LAVA_FUEL_ENABLED;
@@ -53,6 +62,19 @@ public final class FlareConfig {
                 .defineInRange("flameFireSeconds", 4, 0, 600);
         common.pop();
 
+        common.comment("Air Intake: produces air while turned by a shaft. Output scales linearly with RPM.")
+                .push("airIntake");
+        AIR_INTAKE_SMALL_MB_PER_TICK = common.comment("Air (mB per tick) of a single 1x1 Air Intake at 256 RPM.")
+                .defineInRange("smallMbPerTickAt256Rpm", 10.0d, 0.0d, 100000.0d);
+        AIR_INTAKE_MEDIUM_MB_PER_TICK = common.comment("Air (mB per tick) of a 2x2 Air Intake at 256 RPM.")
+                .defineInRange("mediumMbPerTickAt256Rpm", 50.0d, 0.0d, 100000.0d);
+        AIR_INTAKE_LARGE_MB_PER_TICK = common.comment("Air (mB per tick) of a 3x3 Air Intake at 256 RPM.")
+                .defineInRange("largeMbPerTickAt256Rpm", 135.0d, 0.0d, 100000.0d);
+        AIR_INTAKE_TANK_CAPACITY_MB = common.comment(
+                        "Air a 1x1 Air Intake can hold before it stops filling. 2x2 holds 4x, 3x3 holds 9x as much.")
+                .defineInRange("tankCapacityMb", 1000, 1, 10000000);
+        common.pop();
+
         common.comment("Create Diesel Generators integration (only active if that mod is installed).")
                 .push("createDieselGenerators");
         DIESEL_ENGINES_PRODUCE_CARBON_DIOXIDE = common.comment(
@@ -70,6 +92,19 @@ public final class FlareConfig {
         DIESEL_CO2_TANK_CAPACITY_MB = common.comment(
                         "Carbon dioxide each Huge Diesel Engine can hold before the excess is lost.")
                 .defineInRange("carbonDioxideTankCapacityMb", 1000, 1, 10000000);
+        DIESEL_ENGINES_REQUIRE_AIR = common.comment(
+                        "If true, Huge Diesel Engines need air (e.g. from an Air Intake) piped in to run.",
+                        "Without enough air they stop like without fuel. If false, they run without air.")
+                .define("dieselEnginesRequireAir", true);
+        DIESEL_AIR_IDLE_MB_PER_TICK = common.comment(
+                        "Air (mB per tick) a running Huge Diesel Engine consumes with no stress load (0% SU used).")
+                .defineInRange("airIdleMbPerTick", 20.0d, 0.0d, 100000.0d);
+        DIESEL_AIR_FULL_LOAD_MB_PER_TICK = common.comment(
+                        "Air (mB per tick) at full stress load (100% of the network's SU used).",
+                        "Between idle and full load the amount scales linearly with the load. Changes apply live.")
+                .defineInRange("airFullLoadMbPerTick", 25.0d, 0.0d, 100000.0d);
+        DIESEL_AIR_TANK_CAPACITY_MB = common.comment("Air each Huge Diesel Engine can hold.")
+                .defineInRange("airTankCapacityMb", 1000, 1, 10000000);
         common.pop();
 
         common.comment("Fuel tables.").push("fuels");
@@ -351,6 +386,35 @@ public final class FlareConfig {
 
     public static int dieselCo2TankCapacityMb() {
         return orDefault(DIESEL_CO2_TANK_CAPACITY_MB);
+    }
+
+    public static boolean dieselEnginesRequireAir() {
+        return orDefault(DIESEL_ENGINES_REQUIRE_AIR);
+    }
+
+    public static double dieselAirIdleMbPerTick() {
+        return orDefault(DIESEL_AIR_IDLE_MB_PER_TICK);
+    }
+
+    public static double dieselAirFullLoadMbPerTick() {
+        return orDefault(DIESEL_AIR_FULL_LOAD_MB_PER_TICK);
+    }
+
+    public static int dieselAirTankCapacityMb() {
+        return orDefault(DIESEL_AIR_TANK_CAPACITY_MB);
+    }
+
+    /** Luft in mB/t bei 256 RPM fuer Durchmesser 1, 2 oder 3. */
+    public static double airIntakeMbPerTickAt256Rpm(int diameter) {
+        return switch (diameter) {
+            case 2 -> orDefault(AIR_INTAKE_MEDIUM_MB_PER_TICK);
+            case 3 -> orDefault(AIR_INTAKE_LARGE_MB_PER_TICK);
+            default -> orDefault(AIR_INTAKE_SMALL_MB_PER_TICK);
+        };
+    }
+
+    public static int airIntakeTankCapacityMb() {
+        return orDefault(AIR_INTAKE_TANK_CAPACITY_MB);
     }
 
     public static boolean flameDamageEnabled() {

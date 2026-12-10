@@ -3,6 +3,7 @@ package com.createflaresnstuff.registry;
 import com.createflaresnstuff.CreateFlaresNStuff;
 import com.createflaresnstuff.block.ExhaustBlock;
 import com.createflaresnstuff.block.FlareBlock;
+import com.createflaresnstuff.intake.AirIntakeBlock;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
@@ -29,6 +30,14 @@ public final class ModBlocks {
                     .requiresCorrectToolForDrops()
                     .sound(SoundType.METAL)
                     .strength(3.0f, 4.0f)
+                    .noOcclusion()));
+
+    public static final DeferredBlock<AirIntakeBlock> AIR_INTAKE = BLOCKS.register("air_intake",
+            () -> new AirIntakeBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.METAL)
+                    .requiresCorrectToolForDrops()
+                    .sound(SoundType.METAL)
+                    .strength(3.0f, 6.0f)
                     .noOcclusion()));
 
     /** Alte ID aus der Thruster-Zeit, damit bereits gesetzte Bloecke in Welten erhalten bleiben. */

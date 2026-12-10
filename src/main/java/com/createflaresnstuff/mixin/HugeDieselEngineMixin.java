@@ -2,6 +2,7 @@ package com.createflaresnstuff.mixin;
 
 import java.util.List;
 
+import com.createflaresnstuff.compat.cdg.DieselEngineAir;
 import com.createflaresnstuff.compat.cdg.DieselEngineCarbonDioxide;
 import com.jesz.createdieselgenerators.content.diesel_engine.huge.HugeDieselEngineBlockEntity;
 import com.jesz.createdieselgenerators.content.diesel_engine.huge.PoweredEngineShaftBlockEntity;
@@ -19,7 +20,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 /**
  * Huge Diesel Engine (Create Diesel Generators):
  * misst den verbrannten Treibstoff und rechnet daraus CO2, stoppt die Engine bei vollem CO2-Speicher
- * und zeigt den CO2-Speicher im Goggle-Tooltip.
+ * und zeigt den CO2-Speicher im Goggle-Tooltip. Verbraucht ausserdem Luft und stoppt ohne Luft.
  * Wird nur angewendet, wenn Create Diesel Generators installiert ist (siehe CompatMixinPlugin).
  */
 @Mixin(value = HugeDieselEngineBlockEntity.class, remap = false)
@@ -27,8 +28,26 @@ public abstract class HugeDieselEngineMixin {
     @Unique
     private static final int CFNS_SYNC_INTERVAL = 10;
 
+    /** Engine steht: CO2 voll oder Luft fehlt. */
     @Unique
     private boolean cfns$blocked;
+    @Unique
+    private boolean cfns$co2Full;
+    @Unique
+    private boolean cfns$airStarved;
+    @Unique
+    private float cfns$lastLoad;
+    @Unique
+    private int cfns$lastSyncedAir = -1;
+    /** Aktuelle Raten in mB/t (Server berechnet, Client zeigt an). */
+    @Unique
+    private float cfns$airRate;
+    @Unique
+    private float cfns$co2Rate;
+    @Unique
+    private float cfns$lastSyncedAirRate = -1;
+    @Unique
+    private float cfns$lastSyncedCo2Rate = -1;
     @Unique
     private int cfns$syncTimer;
     @Unique
@@ -41,6 +60,12 @@ public abstract class HugeDieselEngineMixin {
     private int cfns$clientCo2;
     @Unique
     private int cfns$clientCapacity;
+    @Unique
+    private boolean cfns$clientAirRequired;
+    @Unique
+    private int cfns$clientAir;
+    @Unique
+    private int cfns$clientAirCapacity;
 
     @Unique
     private HugeDieselEngineBlockEntity cfns$self() {
@@ -53,8 +78,15 @@ public abstract class HugeDieselEngineMixin {
     private void cfns$beforeTick(CallbackInfo ci) {
         HugeDieselEngineBlockEntity self = cfns$self();
         if (self.getLevel() != null && !self.getLevel().isClientSide) {
-            cfns$blocked = DieselEngineCarbonDioxide.updateBlocked(self, cfns$blocked);
+            cfns$updateFlags(self);
         }
+    }
+
+    @Unique
+    private void cfns$updateFlags(HugeDieselEngineBlockEntity self) {
+        cfns$co2Full = DieselEngineCarbonDioxide.updateBlocked(self, cfns$co2Full);
+        cfns$airStarved = DieselEngineAir.updateStarved(self, cfns$airStarved, cfns$lastLoad, self.getThrottle());
+        cfns$blocked = cfns$co2Full || cfns$airStarved;
     }
 
     /** Bei vollem CO2-Speicher verhaelt sich die Engine wie ohne Treibstoff: kein Verbrennen, kein Antrieb, kein Sound. */
@@ -84,10 +116,19 @@ public abstract class HugeDieselEngineMixin {
             float capacity = kinetic.cfns$getCapacity();
             load = capacity > 0 ? kinetic.cfns$getStress() / capacity : 0;
         }
+        if (running) {
+            cfns$lastLoad = load;
+        }
         DieselEngineCarbonDioxide.onEngineTick(self, running, load, self.getThrottle());
+        DieselEngineAir.onEngineTick(self, running, load, self.getThrottle());
+        cfns$airRate = running && DieselEngineAir.isRequired()
+                ? (float) DieselEngineAir.perTick(load, self.getThrottle()) : 0;
+        cfns$co2Rate = running && DieselEngineCarbonDioxide.isEnabled()
+                ? (float) DieselEngineCarbonDioxide.perTick(load, self.getThrottle()) : 0;
 
         boolean wasBlocked = cfns$blocked;
-        cfns$blocked = DieselEngineCarbonDioxide.updateBlocked(self, cfns$blocked);
+        boolean wasStarved = cfns$airStarved;
+        cfns$updateFlags(self);
         if (cfns$blocked && !wasBlocked) {
             // Engine von der Welle abmelden, sonst liefert sie weiter Stress-Kapazitaet.
             PoweredEngineShaftBlockEntity shaft = self.getShaft();
@@ -97,13 +138,19 @@ public abstract class HugeDieselEngineMixin {
         }
 
         int co2 = DieselEngineCarbonDioxide.getStored(self);
-        boolean sync = cfns$blocked != wasBlocked;
+        int air = DieselEngineAir.getStored(self);
+        boolean sync = cfns$blocked != wasBlocked || cfns$airStarved != wasStarved;
         if (++cfns$syncTimer >= CFNS_SYNC_INTERVAL) {
             cfns$syncTimer = 0;
-            sync |= co2 != cfns$lastSyncedCo2;
+            sync |= co2 != cfns$lastSyncedCo2 || air != cfns$lastSyncedAir
+                    || Math.abs(cfns$airRate - cfns$lastSyncedAirRate) > 0.05f
+                    || Math.abs(cfns$co2Rate - cfns$lastSyncedCo2Rate) > 0.05f;
         }
         if (sync) {
             cfns$lastSyncedCo2 = co2;
+            cfns$lastSyncedAir = air;
+            cfns$lastSyncedAirRate = cfns$airRate;
+            cfns$lastSyncedCo2Rate = cfns$co2Rate;
             self.sendData();
         }
     }
@@ -117,7 +164,13 @@ public abstract class HugeDieselEngineMixin {
             tag.putBoolean("CfnsCo2Enabled", DieselEngineCarbonDioxide.isEnabled());
             tag.putInt("CfnsCo2", DieselEngineCarbonDioxide.getStored(self));
             tag.putInt("CfnsCo2Capacity", DieselEngineCarbonDioxide.getCapacity());
-            tag.putBoolean("CfnsCo2Blocked", cfns$blocked);
+            tag.putBoolean("CfnsCo2Blocked", cfns$co2Full);
+            tag.putBoolean("CfnsAirRequired", DieselEngineAir.isRequired());
+            tag.putInt("CfnsAir", DieselEngineAir.getStored(self));
+            tag.putInt("CfnsAirCapacity", DieselEngineAir.getCapacity());
+            tag.putBoolean("CfnsAirStarved", cfns$airStarved);
+            tag.putFloat("CfnsAirRate", cfns$airRate);
+            tag.putFloat("CfnsCo2Rate", cfns$co2Rate);
         }
     }
 
@@ -127,7 +180,14 @@ public abstract class HugeDieselEngineMixin {
             cfns$clientEnabled = tag.getBoolean("CfnsCo2Enabled");
             cfns$clientCo2 = tag.getInt("CfnsCo2");
             cfns$clientCapacity = tag.getInt("CfnsCo2Capacity");
-            cfns$blocked = tag.getBoolean("CfnsCo2Blocked");
+            cfns$co2Full = tag.getBoolean("CfnsCo2Blocked");
+            cfns$clientAirRequired = tag.getBoolean("CfnsAirRequired");
+            cfns$clientAir = tag.getInt("CfnsAir");
+            cfns$clientAirCapacity = tag.getInt("CfnsAirCapacity");
+            cfns$airStarved = tag.getBoolean("CfnsAirStarved");
+            cfns$airRate = tag.getFloat("CfnsAirRate");
+            cfns$co2Rate = tag.getFloat("CfnsCo2Rate");
+            cfns$blocked = cfns$co2Full || cfns$airStarved;
         }
     }
 
@@ -135,10 +195,15 @@ public abstract class HugeDieselEngineMixin {
 
     @Inject(method = "addToGoggleTooltip", at = @At("RETURN"), cancellable = true)
     private void cfns$addCo2Tooltip(List<Component> tooltip, boolean isPlayerSneaking, CallbackInfoReturnable<Boolean> cir) {
-        if (!cfns$clientEnabled) {
+        if (!cfns$clientEnabled && !cfns$clientAirRequired) {
             return;
         }
-        DieselEngineCarbonDioxide.addTooltip(tooltip, cfns$clientCo2, cfns$clientCapacity, cfns$blocked);
+        if (cfns$clientAirRequired) {
+            DieselEngineAir.addTooltip(tooltip, cfns$clientAir, cfns$clientAirCapacity, cfns$airStarved, cfns$airRate);
+        }
+        if (cfns$clientEnabled) {
+            DieselEngineCarbonDioxide.addTooltip(tooltip, cfns$clientCo2, cfns$clientCapacity, cfns$co2Full, cfns$co2Rate);
+        }
         cir.setReturnValue(true);
     }
 }

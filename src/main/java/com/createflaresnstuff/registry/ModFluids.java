@@ -25,7 +25,7 @@ import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import net.neoforged.neoforge.registries.NeoForgeRegistries;
 
-/** Eigene Fluide: Kohlenstoffdioxid (Carbon Dioxide), ein Gas, das nur in Tanks und Rohren existiert. */
+/** Eigene Fluide: Kohlenstoffdioxid und Luft, Gase, die nur in Tanks und Rohren existieren. */
 public final class ModFluids {
     public static final DeferredRegister<FluidType> FLUID_TYPES =
             DeferredRegister.create(NeoForgeRegistries.Keys.FLUID_TYPES, CreateFlaresNStuff.MODID);
@@ -62,6 +62,42 @@ public final class ModFluids {
             () -> new GasBucketItem(CARBON_DIOXIDE.get(), new Item.Properties()
                     .craftRemainder(Items.BUCKET)
                     .stacksTo(1)));
+
+    public static final ResourceLocation AIR_TEXTURE =
+            ResourceLocation.fromNamespaceAndPath(CreateFlaresNStuff.MODID, "fluid/air");
+
+    public static final DeferredHolder<FluidType, FluidType> AIR_TYPE = FLUID_TYPES.register("air",
+            () -> new FluidType(FluidType.Properties.create()
+                    .descriptionId("fluid." + CreateFlaresNStuff.MODID + ".air")
+                    .density(-100)
+                    .viscosity(100)
+                    .temperature(300)
+                    .canDrown(false)
+                    .canSwim(false)
+                    .canPushEntity(false)
+                    .canExtinguish(false)
+                    .canHydrate(false)
+                    .canConvertToSource(false)
+                    .sound(SoundActions.BUCKET_FILL, SoundEvents.BUCKET_FILL)
+                    .sound(SoundActions.BUCKET_EMPTY, SoundEvents.BUCKET_EMPTY)));
+
+    public static final DeferredHolder<Fluid, BaseFlowingFluid.Source> AIR =
+            FLUIDS.register("air", () -> new BaseFlowingFluid.Source(ModFluids.airProperties()));
+    public static final DeferredHolder<Fluid, BaseFlowingFluid.Flowing> FLOWING_AIR =
+            FLUIDS.register("flowing_air", () -> new BaseFlowingFluid.Flowing(ModFluids.airProperties()));
+
+    public static final DeferredItem<BucketItem> AIR_BUCKET = ModItems.ITEMS.register("air_bucket",
+            () -> new GasBucketItem(AIR.get(), new Item.Properties()
+                    .craftRemainder(Items.BUCKET)
+                    .stacksTo(1)));
+
+    private static BaseFlowingFluid.Properties airProperties() {
+        return new BaseFlowingFluid.Properties(AIR_TYPE, AIR, FLOWING_AIR)
+                .bucket(AIR_BUCKET)
+                .slopeFindDistance(2)
+                .levelDecreasePerBlock(2)
+                .tickRate(10);
+    }
 
     private static BaseFlowingFluid.Properties carbonDioxideProperties() {
         return new BaseFlowingFluid.Properties(CARBON_DIOXIDE_TYPE, CARBON_DIOXIDE, FLOWING_CARBON_DIOXIDE)
@@ -105,5 +141,16 @@ public final class ModFluids {
                 return CARBON_DIOXIDE_TEXTURE;
             }
         }, CARBON_DIOXIDE_TYPE.get());
+        event.registerFluidType(new IClientFluidTypeExtensions() {
+            @Override
+            public ResourceLocation getStillTexture() {
+                return AIR_TEXTURE;
+            }
+
+            @Override
+            public ResourceLocation getFlowingTexture() {
+                return AIR_TEXTURE;
+            }
+        }, AIR_TYPE.get());
     }
 }

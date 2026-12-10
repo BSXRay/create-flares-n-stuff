@@ -3,6 +3,7 @@ package com.createflaresnstuff.registry;
 import com.createflaresnstuff.CreateFlaresNStuff;
 import com.createflaresnstuff.exhaust.ExhaustBlockEntity;
 import com.createflaresnstuff.flare.FlareBlockEntity;
+import com.createflaresnstuff.intake.AirIntakeBlockEntity;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.neoforged.bus.api.IEventBus;
@@ -28,6 +29,13 @@ public final class ModBlockEntities {
                     .of(ExhaustBlockEntity::new, ModBlocks.EXHAUST.get())
                     .build(null));
 
+    @SuppressWarnings("DataFlowIssue")
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<AirIntakeBlockEntity>> AIR_INTAKE =
+            BLOCK_ENTITIES.register("air_intake", () -> BlockEntityType.Builder
+                    .<AirIntakeBlockEntity>of((pos, state) -> new AirIntakeBlockEntity(ModBlockEntities.AIR_INTAKE.get(), pos, state),
+                            ModBlocks.AIR_INTAKE.get())
+                    .build(null));
+
     private ModBlockEntities() {
     }
 
@@ -42,8 +50,10 @@ public final class ModBlockEntities {
                 (be, side) -> be.getFluidHandler(side));
         event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, EXHAUST.get(),
                 (be, side) -> be.getFluidHandler(side));
-        // NeoForge gibt nur exakt BucketItem eine Fluid-Capability; der CO2-Eimer ist eine Unterklasse.
+        // NeoForge gibt nur exakt BucketItem eine Fluid-Capability; die Gas-Eimer sind eine Unterklasse.
         event.registerItem(Capabilities.FluidHandler.ITEM, (stack, ctx) -> new FluidBucketWrapper(stack),
-                ModFluids.CARBON_DIOXIDE_BUCKET.get());
+                ModFluids.CARBON_DIOXIDE_BUCKET.get(), ModFluids.AIR_BUCKET.get());
+        event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, AIR_INTAKE.get(),
+                (be, side) -> be.getFluidHandler());
     }
 }

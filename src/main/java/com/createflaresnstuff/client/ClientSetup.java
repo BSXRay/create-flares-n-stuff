@@ -1,6 +1,9 @@
 package com.createflaresnstuff.client;
 
+import com.createflaresnstuff.intake.AirIntakeRenderer;
 import com.createflaresnstuff.particle.ModParticles;
+import com.createflaresnstuff.registry.ModBlockEntities;
+import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import com.createflaresnstuff.registry.ModFluids;
 import net.neoforged.bus.api.IEventBus;
 
@@ -12,5 +15,11 @@ public final class ClientSetup {
     public static void init(IEventBus modEventBus) {
         modEventBus.addListener(ModParticles::registerFactories);
         modEventBus.addListener(ModFluids::registerClientExtensions);
+        AirIntakeRenderer.init();
+        modEventBus.addListener(ClientSetup::registerRenderers);
+    }
+
+    private static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
+        event.registerBlockEntityRenderer(ModBlockEntities.AIR_INTAKE.get(), AirIntakeRenderer::new);
     }
 }

@@ -15,5 +15,14 @@
   "create_flares_n_stuff.gui.goggles.exhaust.status.venting": "Venting",
   "create_flares_n_stuff.gui.goggles.exhaust.status.idle": "Idle",
   "create_flares_n_stuff.gui.goggles.exhaust.current_output": "Current",
-  "create_flares_n_stuff.gui.goggles.diesel_engine.co2_full": "CO2 storage full, engine stopped"
+  "create_flares_n_stuff.gui.goggles.diesel_engine.co2_full": "CO2 storage full, engine stopped",
+  "block.create_flares_n_stuff.air_intake": "Air Intake",
+  "fluid.create_flares_n_stuff.air": "Air",
+  "item.create_flares_n_stuff.air_bucket": "Air Bucket",
+  "create_flares_n_stuff.gui.goggles.title.air_intake_stats": "Air Intake Stats:",
+  "create_flares_n_stuff.gui.goggles.air_intake.production": "Output:",
+  "create_flares_n_stuff.gui.goggles.diesel_engine.air_missing": "Not enough air, engine stopped",
+  "create_flares_n_stuff.gui.goggles.air_intake.consumption": "Total consumption:",
+  "create_flares_n_stuff.gui.goggles.diesel_engine.air_usage": "Consumption:",
+  "create_flares_n_stuff.gui.goggles.diesel_engine.co2_output": "Output:"
 }

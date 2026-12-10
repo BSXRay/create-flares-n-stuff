@@ -45,7 +45,9 @@ public class CreateFlaresNStuff {
                     .displayItems((parameters, output) -> {
                         output.accept(ModItems.FLARE.get());
                         output.accept(ModItems.EXHAUST.get());
+                        output.accept(ModItems.AIR_INTAKE.get());
                         output.accept(ModFluids.CARBON_DIOXIDE_BUCKET.get());
+                        output.accept(ModFluids.AIR_BUCKET.get());
                     })
                     .build());
 

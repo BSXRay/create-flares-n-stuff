@@ -35,6 +35,7 @@ import org.jetbrains.annotations.Nullable;
  * Create Diesel Generators: Huge Diesel Engines erzeugen beim Verbrennen Kohlenstoffdioxid.
  * Es kann auf jeder Seite ausser der Wellenseite mit Create-Rohren abgepumpt werden.
  * Die Menge haengt von der Last (SU) ab; Engine-Zustand und Last liefert HugeDieselEngineMixin.
+ * Ueber dieselben Seiten wird auch Luft hineingepumpt (siehe {@link DieselEngineAir}).
  */
 public final class DieselEngineCarbonDioxide {
     public static final String MOD_ID = "createdieselgenerators";
@@ -62,6 +63,7 @@ public final class DieselEngineCarbonDioxide {
 
     public static void register(IEventBus modEventBus) {
         ATTACHMENTS.register(modEventBus);
+        DieselEngineAir.register(modEventBus);
         if (isModLoaded()) {
             // HIGH: vor dem eigenen Handler von CDG registrieren, damit unser kombinierter Handler auf den
             // Seitenflaechen Vorrang hat (bei mehreren Providern gewinnt der erste, der nicht null liefert).
@@ -84,12 +86,12 @@ public final class DieselEngineCarbonDioxide {
     }
 
     /**
-     * Wenn CO2 an ist: alle Seiten ausser der Wellenseite nehmen Rohre an. Treibstoff geht rein, CO2 kommt raus.
-     * Wenn CO2 aus ist: null, dann gilt wieder das normale Verhalten von CDG.
+     * Wenn CO2 oder Luftbedarf an ist: alle Seiten ausser der Wellenseite nehmen Rohre an.
+     * Treibstoff und Luft gehen rein, CO2 kommt raus. Wenn beides aus ist: null, dann gilt das normale Verhalten von CDG.
      */
     @Nullable
     private static IFluidHandler getEngineHandler(BlockEntity engine, @Nullable Direction side) {
-        if (side == null || !FlareConfig.dieselEnginesProduceCarbonDioxide()) {
+        if (side == null || !(isEnabled() || DieselEngineAir.isRequired())) {
             return null;
         }
         Direction shaftSide = getShaftSide(engine.getBlockState());
@@ -139,7 +141,25 @@ public final class DieselEngineCarbonDioxide {
         return blocked && stored > capacity * RESUME_FRACTION;
     }
 
-    public static void addTooltip(List<Component> tooltip, int stored, int capacity, boolean blocked) {
+
+    /** Zeile "  <label> x.x mB/t" fuer Goggle-Tooltips. */
+    public static void addRateLine(List<Component> tooltip, String labelKey, double rate) {
+        CreateLang.builder()
+                .add(Component.literal("  "))
+                .add(Component.translatable(labelKey).withStyle(ChatFormatting.GRAY))
+                .add(Component.literal(" " + String.format(java.util.Locale.ROOT, "%.1f", rate) + " mB/t")
+                        .withStyle(ChatFormatting.AQUA))
+                .forGoggles(tooltip);
+    }
+
+    /** CO2 in mB/t: zwischen Leerlauf- und Volllastwert je nach Last, mal Drosselklappe. */
+    public static double perTick(float load, float throttle) {
+        double idle = FlareConfig.dieselCo2IdleMbPerTick();
+        double full = FlareConfig.dieselCo2FullLoadMbPerTick();
+        return (idle + (full - idle) * Math.clamp(load, 0.0f, 1.0f)) * Math.clamp(throttle, 0.0f, 1.0f);
+    }
+
+    public static void addTooltip(List<Component> tooltip, int stored, int capacity, boolean blocked, double rate) {
         CreateLang.builder().add(Component.translatable("fluid." + CreateFlaresNStuff.MODID + ".carbon_dioxide"))
                 .style(ChatFormatting.WHITE).forGoggles(tooltip);
         CreateLang.builder()
@@ -149,6 +169,7 @@ public final class DieselEngineCarbonDioxide {
                 .add(Component.literal(Integer.toString(capacity)).withStyle(ChatFormatting.AQUA))
                 .add(Component.literal(" mB").withStyle(ChatFormatting.GRAY))
                 .forGoggles(tooltip);
+        addRateLine(tooltip, CreateFlaresNStuff.MODID + ".gui.goggles.diesel_engine.co2_output", rate);
         if (blocked) {
             CreateLang.builder()
                     .add(Component.literal("  "))
@@ -166,9 +187,7 @@ public final class DieselEngineCarbonDioxide {
         if (!running || !isEnabled()) {
             return;
         }
-        double idle = FlareConfig.dieselCo2IdleMbPerTick();
-        double full = FlareConfig.dieselCo2FullLoadMbPerTick();
-        double perTick = (idle + (full - idle) * Math.clamp(load, 0.0f, 1.0f)) * Math.clamp(throttle, 0.0f, 1.0f);
+        double perTick = perTick(load, throttle);
         if (perTick <= 0) {
             return;
         }
@@ -183,13 +202,13 @@ public final class DieselEngineCarbonDioxide {
     }
 
     /**
-     * Kombinierter Handler: Tank 0 ist der Treibstoff (fuellen), Tank 1 das CO2 (abpumpen).
+     * Kombinierter Handler: Tank 0 ist der Treibstoff (fuellen), Tank 1 das CO2 (abpumpen), Tank 2 die Luft (fuellen).
      * Ungezieltes Abpumpen liefert nur CO2, damit Pumpen keinen Treibstoff absaugen.
      */
     private record EngineHandler(BlockEntity engine, IFluidHandler fuel) implements IFluidHandler {
         @Override
         public int getTanks() {
-            return 2;
+            return 3;
         }
 
         @Override
@@ -197,17 +216,30 @@ public final class DieselEngineCarbonDioxide {
             if (tank == 0) {
                 return fuel.getFluidInTank(0);
             }
+            if (tank == 2) {
+                return DieselEngineAir.tankContents(engine);
+            }
+            if (!isEnabled()) {
+                return FluidStack.EMPTY;
+            }
             int stored = engine.getData(STORED_CO2);
             return stored <= 0 ? FluidStack.EMPTY : new FluidStack(ModFluids.CARBON_DIOXIDE.get(), stored);
         }
 
         @Override
         public int getTankCapacity(int tank) {
-            return tank == 0 ? fuel.getTankCapacity(0) : FlareConfig.dieselCo2TankCapacityMb();
+            return switch (tank) {
+                case 0 -> fuel.getTankCapacity(0);
+                case 2 -> DieselEngineAir.getCapacity();
+                default -> FlareConfig.dieselCo2TankCapacityMb();
+            };
         }
 
         @Override
         public boolean isFluidValid(int tank, FluidStack stack) {
+            if (tank == 2) {
+                return DieselEngineAir.isRequired() && stack.is(ModFluids.AIR.get());
+            }
             return tank == 0 && fuel.isFluidValid(0, stack);
         }
 
@@ -215,6 +247,9 @@ public final class DieselEngineCarbonDioxide {
         public int fill(FluidStack resource, FluidAction action) {
             if (resource.isEmpty() || resource.is(ModFluids.CARBON_DIOXIDE.get())) {
                 return 0;
+            }
+            if (resource.is(ModFluids.AIR.get())) {
+                return DieselEngineAir.fill(engine, resource, action);
             }
             return fuel.fill(resource, action);
         }
@@ -227,6 +262,9 @@ public final class DieselEngineCarbonDioxide {
             if (resource.is(ModFluids.CARBON_DIOXIDE.get())) {
                 return drainCo2(resource.getAmount(), action);
             }
+            if (resource.is(ModFluids.AIR.get())) {
+                return FluidStack.EMPTY;
+            }
             return fuel.drain(resource, action);
         }
 
@@ -236,6 +274,9 @@ public final class DieselEngineCarbonDioxide {
         }
 
         private FluidStack drainCo2(int maxDrain, FluidAction action) {
+            if (!isEnabled()) {
+                return FluidStack.EMPTY;
+            }
             int stored = engine.getData(STORED_CO2);
             int amount = Math.min(stored, maxDrain);
             if (amount <= 0) {

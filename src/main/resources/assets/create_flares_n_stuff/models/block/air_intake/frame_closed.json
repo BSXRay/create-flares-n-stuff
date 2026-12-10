@@ -1,0 +1,80 @@
+{
+	"textures": {
+		"0": "create_flares_n_stuff:block/air_intake/air_intake_frame",
+		"particle": "create_flares_n_stuff:block/air_intake/air_intake_frame"
+	},
+	"render_type": "minecraft:cutout",
+	"elements": [
+		{
+			"name": "lid",
+			"from": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				16,
+				16,
+				1
+			],
+			"faces": {
+				"north": {
+					"uv": [
+						8,
+						0,
+						16,
+						8
+					],
+					"texture": "#0"
+				},
+				"south": {
+					"uv": [
+						8,
+						0,
+						16,
+						8
+					],
+					"texture": "#0"
+				},
+				"east": {
+					"uv": [
+						8,
+						0,
+						16,
+						0.5
+					],
+					"texture": "#0",
+					"rotation": 90
+				},
+				"west": {
+					"uv": [
+						8,
+						0,
+						16,
+						0.5
+					],
+					"texture": "#0",
+					"rotation": 90
+				},
+				"up": {
+					"uv": [
+						8,
+						0,
+						16,
+						0.5
+					],
+					"texture": "#0"
+				},
+				"down": {
+					"uv": [
+						8,
+						0,
+						16,
+						0.5
+					],
+					"texture": "#0"
+				}
+			}
+		}
+	]
+}

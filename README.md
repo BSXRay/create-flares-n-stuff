@@ -1,6 +1,6 @@
 # Create Flares n Stuff
 
-A NeoForge 1.21.1 addon for [Create](https://modrinth.com/mod/create) that adds a **Flare**, a block that burns off excess liquid fuel with a flame like an oil-rig flare stack, and an **Exhaust** that vents carbon dioxide as smoke.
+A NeoForge 1.21.1 addon for [Create](https://modrinth.com/mod/create) that adds a **Flare**, a block that burns off excess liquid fuel with a flame like an oil-rig flare stack, an **Exhaust** that vents carbon dioxide as smoke, and an **Air Intake** that turns shaft rotation into air.
 
 ## Features
 
@@ -23,6 +23,14 @@ A NeoForge 1.21.1 addon for [Create](https://modrinth.com/mod/create) that adds 
 - **Exhaust smoke.** Dark, puffing smoke that scales with the flow: a thin wisp at 1 mB/t, a thick plume at hundreds of mB/t, and it keeps growing beyond that.
 - **Exhaust tooltip.** With goggles you see the status and the current output in mB/t.
 
+### Air Intake and air
+
+- **Air.** A gas like carbon dioxide: only in tanks and pipes, with a bucket for filling tanks.
+- **Air Intake.** A kinetic block: connect a shaft to the back and it fills its tank with air. Pipes can pull the air from any side.
+- **Output by size and speed.** Output scales linearly with RPM. 2×2 and 3×3 intakes facing the same way merge into one big intake with a larger fan and a shared tank, and produce more air per block.
+- **Wrench.** Rotate it like other Create blocks; wrenching the back face disconnects or reconnects the shaft.
+- **Goggles tooltip** shows the current output, the total consumption of everything pulling from it, and the stored air.
+
 ### Create Diesel Generators integration (optional)
 
 If [Create: Diesel Generators](https://modrinth.com/mod/create-diesel-generators) is installed:
@@ -30,7 +38,8 @@ If [Create: Diesel Generators](https://modrinth.com/mod/create-diesel-generators
 - **Huge Diesel Engines produce carbon dioxide** while running, between an idle rate and a full-load rate depending on how much of the network's stress capacity (SU) is used.
 - **Every side except the shaft side takes pipes.** Fuel goes in; pumps pulling from the engine only get carbon dioxide, never fuel.
 - **Full storage stops the engine.** When its carbon dioxide storage is full, the engine stops like an engine without fuel and starts again below 90 %.
-- **Goggles tooltip** shows the stored carbon dioxide and a warning when the engine has stopped.
+- **Engines need air** (can be turned off). Air is piped in through the same sides as fuel. Without enough air the engine stops and starts again once it has air for about a second. Under stress load it uses a little more air.
+- **Goggles tooltip** shows stored air and carbon dioxide, the current air consumption and carbon dioxide output in mB/t, and a warning when the engine has stopped.
 
 ## Configuration
 
@@ -48,6 +57,15 @@ If [Create: Diesel Generators](https://modrinth.com/mod/create-diesel-generators
 
 Changes to burn rates and damage take effect immediately. Newly added fuels need `/reload`.
 
+Air Intake (`[airIntake]`):
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `smallMbPerTickAt256Rpm` | `10.0` | air of a 1×1 intake at 256 RPM (linear with RPM) |
+| `mediumMbPerTickAt256Rpm` | `50.0` | air of a 2×2 intake at 256 RPM |
+| `largeMbPerTickAt256Rpm` | `135.0` | air of a 3×3 intake at 256 RPM |
+| `tankCapacityMb` | `1000` | tank of a 1×1 intake; 2×2 holds 4×, 3×3 holds 9× |
+
 Create Diesel Generators integration (`[createDieselGenerators]`):
 
 | Setting | Default | Meaning |
@@ -56,6 +74,10 @@ Create Diesel Generators integration (`[createDieselGenerators]`):
 | `carbonDioxideIdleMbPerTick` | `2.0` | mB/t at 0 % stress load |
 | `carbonDioxideFullLoadMbPerTick` | `20.0` | mB/t at 100 % stress load (linear in between) |
 | `carbonDioxideTankCapacityMb` | `1000` | carbon dioxide an engine can store before it stops |
+| `dieselEnginesRequireAir` | `true` | Huge Diesel Engines need air to run |
+| `airIdleMbPerTick` | `20.0` | air used per tick at 0 % stress load |
+| `airFullLoadMbPerTick` | `25.0` | air used per tick at 100 % stress load (linear in between) |
+| `airTankCapacityMb` | `1000` | air an engine can store |
 
 ## Requirements
 
@@ -91,6 +113,14 @@ All source code is licensed under the GNU General Public License v3.0 or later. 
 
 See [LICENSES/GPL-3.0-or-later.txt](LICENSES/GPL-3.0-or-later.txt).
 
+### Air Intake code: MIT NON-AI (TFMG)
+
+The files in `src/main/java/com/createflaresnstuff/intake/` are based on the Air Intake from
+[Create: The Factory Must Grow](https://github.com/Drmangotea/Create-The_Factory_Must_Grow) by DrMangoTea,
+licensed under the MIT NON-AI License (see [LICENSES/MIT-NON-AI-TFMG.txt](LICENSES/MIT-NON-AI-TFMG.txt)).
+Changes: own air tank and config-driven output, goggle stats, no TFMG registries or fluids.
+No TFMG assets are used; the Air Intake models and textures were made for this mod.
+
 ### Assets (models and textures): CC BY-NC-SA 4.0
 
 The following assets come from Create Propulsion: Simulated. They are licensed under
@@ -108,7 +138,8 @@ with the additional distribution permission described in
 These adapted assets stay under CC BY-NC-SA 4.0. Lang files and all other non-code material created for this mod are also released under CC BY-NC-SA 4.0. Created for this mod:
 
 - the Exhaust block model and texture (`models/block/exhaust.json`, `textures/block/exhaust.png`)
-- the carbon dioxide fluid texture (`textures/fluid/carbon_dioxide.png`), generated procedurally
+- the carbon dioxide and air fluid textures (`textures/fluid/carbon_dioxide.png`, `textures/fluid/air.png`), generated procedurally
+- the Air Intake models and textures (`models/block/air_intake/`, `textures/block/air_intake/`)
 
 ### Changes compared to the original (code)
 
@@ -125,4 +156,5 @@ These adapted assets stay under CC BY-NC-SA 4.0. Lang files and all other non-co
   - live config reload for burn rates
   - its own creative tab
   - the Exhaust block, the carbon dioxide fluid and the exhaust smoke particle
-  - the optional Create Diesel Generators integration (a small mixin on the Huge Diesel Engine and a read-only accessor on Create's kinetic block entity)
+  - the Air Intake block and the air fluid
+  - the optional Create Diesel Generators integration (a small mixin on the Huge Diesel Engine and a read-only accessor on Create's kinetic block entity), including carbon dioxide output and air consumption
