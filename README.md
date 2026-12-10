@@ -39,7 +39,8 @@ If [Create: Diesel Generators](https://modrinth.com/mod/create-diesel-generators
 - **Every side except the shaft side takes pipes.** Fuel goes in; pumps pulling from the engine only get carbon dioxide, never fuel.
 - **Full storage stops the engine.** When its carbon dioxide storage is full, the engine stops like an engine without fuel and starts again below 90 %.
 - **Engines need air** (can be turned off). Air is piped in through the same sides as fuel. Without enough air the engine stops and starts again once it has air for about a second. Under stress load it uses a little more air.
-- **Goggles tooltip** shows stored air and carbon dioxide, the current air consumption and carbon dioxide output in mB/t, and a warning when the engine has stopped.
+- **Engines next to each other share everything.** Huge Diesel Engines that touch form a group. Fuel, air and carbon dioxide pipes can go on any engine of the group and serve all of them; fluids are spread evenly. Redstone works the same way: a lever on any engine turns off the whole group, and with CDG's analog speed control the strongest signal anywhere on the group sets the speed of all engines.
+- **Goggles tooltip** shows the group size, stored air and carbon dioxide, the current air consumption and carbon dioxide output in mB/t, and a warning when the engine has stopped.
 
 ## Configuration
 
@@ -91,6 +92,8 @@ Create Diesel Generators integration (`[createDieselGenerators]`):
 ```
 ./gradlew build
 ```
+
+GitHub Actions builds every push; the jar is attached to the run. Pushing a `v*` tag also creates a GitHub release with the jar.
 
 Gradle 9 needs a JDK 21 to run. The built jar ends up in `build/libs/`.
 Create Diesel Generators is downloaded from the Modrinth Maven for compiling and the dev client; it is not bundled in the jar.
