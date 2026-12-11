@@ -11,6 +11,7 @@ public final class ModItems {
 
     public static final DeferredItem<BlockItem> FLARE = ITEMS.registerSimpleBlockItem("flare", ModBlocks.FLARE);
     public static final DeferredItem<BlockItem> AIR_INTAKE = ITEMS.registerSimpleBlockItem("air_intake", ModBlocks.AIR_INTAKE);
+    public static final DeferredItem<BlockItem> INDUSTRIAL_PUMP = ITEMS.registerSimpleBlockItem("industrial_pump", ModBlocks.INDUSTRIAL_PUMP);
     public static final DeferredItem<BlockItem> EXHAUST = ITEMS.registerSimpleBlockItem("exhaust", ModBlocks.EXHAUST);
 
     private ModItems() {

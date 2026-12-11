@@ -1,6 +1,8 @@
 package com.createflaresnstuff;
 
 import com.createflaresnstuff.client.ClientSetup;
+import com.simibubi.create.api.stress.BlockStressValues;
+import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
 import com.createflaresnstuff.compat.cdg.DieselEngineCarbonDioxide;
 import com.createflaresnstuff.config.FlareConfig;
 import com.createflaresnstuff.network.SyncFlareFuelsPayload;
@@ -46,6 +48,7 @@ public class CreateFlaresNStuff {
                         output.accept(ModItems.FLARE.get());
                         output.accept(ModItems.EXHAUST.get());
                         output.accept(ModItems.AIR_INTAKE.get());
+                        output.accept(ModItems.INDUSTRIAL_PUMP.get());
                         output.accept(ModFluids.CARBON_DIOXIDE_BUCKET.get());
                         output.accept(ModFluids.AIR_BUCKET.get());
                     })
@@ -66,6 +69,8 @@ public class CreateFlaresNStuff {
         modEventBus.addListener(ModConfigEvent.Loading.class, event -> onConfigChanged(event.getConfig()));
         modEventBus.addListener(ModConfigEvent.Reloading.class, event -> onConfigChanged(event.getConfig()));
         modEventBus.addListener(this::registerPayloads);
+        modEventBus.addListener(FMLCommonSetupEvent.class, event -> event.enqueueWork(() ->
+                BlockStressValues.IMPACTS.register(ModBlocks.INDUSTRIAL_PUMP.get(), FlareConfig::industrialPumpStressImpact)));
 
         NeoForge.EVENT_BUS.addListener(this::addReloadListeners);
         NeoForge.EVENT_BUS.addListener(this::onDatapackSync);

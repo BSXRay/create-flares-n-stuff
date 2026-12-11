@@ -4,6 +4,7 @@ import com.createflaresnstuff.CreateFlaresNStuff;
 import com.createflaresnstuff.exhaust.ExhaustBlockEntity;
 import com.createflaresnstuff.flare.FlareBlockEntity;
 import com.createflaresnstuff.intake.AirIntakeBlockEntity;
+import com.createflaresnstuff.pump.IndustrialPumpBlockEntity;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.neoforged.bus.api.IEventBus;
@@ -30,6 +31,11 @@ public final class ModBlockEntities {
                     .build(null));
 
     @SuppressWarnings("DataFlowIssue")
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<IndustrialPumpBlockEntity>> INDUSTRIAL_PUMP =
+            BLOCK_ENTITIES.register("industrial_pump", () -> BlockEntityType.Builder
+                    .<IndustrialPumpBlockEntity>of((pos, state) -> new IndustrialPumpBlockEntity(ModBlockEntities.INDUSTRIAL_PUMP.get(), pos, state),
+                            ModBlocks.INDUSTRIAL_PUMP.get())
+                    .build(null));
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<AirIntakeBlockEntity>> AIR_INTAKE =
             BLOCK_ENTITIES.register("air_intake", () -> BlockEntityType.Builder
                     .<AirIntakeBlockEntity>of((pos, state) -> new AirIntakeBlockEntity(ModBlockEntities.AIR_INTAKE.get(), pos, state),

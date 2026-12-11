@@ -57,6 +57,10 @@ public class AirIntakeBlockEntity extends KineticBlockEntity {
     private float consumption;
     private float lastSyncedConsumption = -1;
     private final IFluidHandler fluidHandler = new AirOutput();
+    /** Auswertung des Rohrnetzes (nur beim Tank-Besitzer gefuellt, alle NETWORK_INTERVAL Ticks). */
+    private static final int NETWORK_INTERVAL = 20;
+    private int networkTimer;
+    private AirNetwork.Stats network = AirNetwork.Stats.EMPTY;
 
     public AirIntakeBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
         super(type, pos, state);
@@ -145,12 +149,31 @@ public class AirIntakeBlockEntity extends KineticBlockEntity {
     }
 
     /** Der Block, der Tank und Produktion fuehrt: der Controller oder dieser selbst. */
-    private AirIntakeBlockEntity owner() {
+    AirIntakeBlockEntity owner() {
         if (isUsedByController && controller != null && level != null
                 && level.getBlockEntity(controller) instanceof AirIntakeBlockEntity intake && intake.isController) {
             return intake;
         }
         return this;
+    }
+
+    /** Alle Bloecke dieses Intakes (bei 2x2/3x3 alle Teile), an denen Rohre haengen koennen. */
+    java.util.Collection<AirIntakeBlockEntity> allBlocks() {
+        java.util.Set<AirIntakeBlockEntity> blocks = new java.util.LinkedHashSet<>();
+        blocks.add(this);
+        if (isController) {
+            for (AirIntakeBlockEntity be : blockEntities) {
+                if (!be.isRemoved()) {
+                    blocks.add(be);
+                }
+            }
+        }
+        return blocks;
+    }
+
+    /** Tatsaechlich abgepumpte Luft in mB/t (Mittel ueber die letzten Ticks). */
+    public float getConsumption() {
+        return consumption;
     }
 
     public IFluidHandler getFluidHandler() {
@@ -184,6 +207,16 @@ public class AirIntakeBlockEntity extends KineticBlockEntity {
         } else if (air >= capacity) {
             airRemainder = 0;
         }
+        boolean networkChanged = false;
+        if (!isUsedByController && ++networkTimer >= NETWORK_INTERVAL) {
+            networkTimer = 0;
+            AirNetwork.Stats stats = AirNetwork.scan(this);
+            networkChanged = !stats.equals(network);
+            network = stats;
+        }
+        if (networkChanged) {
+            sendData();
+        }
         if (++syncTimer >= SYNC_INTERVAL) {
             syncTimer = 0;
             consumption = drainedSinceSync / (float) SYNC_INTERVAL;
@@ -203,18 +236,24 @@ public class AirIntakeBlockEntity extends KineticBlockEntity {
         CreateLang.builder().add(Component.translatable(CreateFlaresNStuff.MODID + ".gui.goggles.title.air_intake_stats"))
                 .forGoggles(tooltip);
         double production = owner.getProduction();
+        line(tooltip, "air_intake.production", production, production > 0 ? ChatFormatting.AQUA : ChatFormatting.RED);
+        line(tooltip, "air_intake.consumption", owner.consumption, ChatFormatting.AQUA);
+
+        AirNetwork.Stats net = owner.network;
         CreateLang.builder()
-                .add(Component.translatable(CreateFlaresNStuff.MODID + ".gui.goggles.air_intake.production")
-                        .withStyle(ChatFormatting.GRAY))
-                .add(Component.literal(" " + String.format(Locale.ROOT, "%.1f", production) + " mB/t")
-                        .withStyle(production > 0 ? ChatFormatting.AQUA : ChatFormatting.RED))
+                .add(Component.translatable(CreateFlaresNStuff.MODID + ".gui.goggles.air_intake.network",
+                        net.intakes(), net.consumers()))
+                .style(ChatFormatting.WHITE)
                 .forGoggles(tooltip);
-        CreateLang.builder()
-                .add(Component.translatable(CreateFlaresNStuff.MODID + ".gui.goggles.air_intake.consumption")
-                        .withStyle(ChatFormatting.GRAY))
-                .add(Component.literal(" " + String.format(Locale.ROOT, "%.1f", owner.consumption) + " mB/t")
-                        .withStyle(owner.consumption > production + 0.05 ? ChatFormatting.GOLD : ChatFormatting.AQUA))
-                .forGoggles(tooltip);
+        line(tooltip, "air_intake.network_output", net.production(), ChatFormatting.AQUA);
+        line(tooltip, "air_intake.network_demand", net.demand(),
+                net.demand() > net.production() + 0.05f ? ChatFormatting.GOLD : ChatFormatting.AQUA);
+        line(tooltip, "air_intake.network_drawn", net.drawn(), ChatFormatting.AQUA);
+        if (net.consumers() > 0 && net.demand() > net.production() + 0.05f) {
+            hint(tooltip, "air_intake.hint_not_enough", ChatFormatting.RED);
+        } else if (net.consumers() > 0 && net.drawn() + 1 < Math.min(net.demand(), net.production()) * 0.9f) {
+            hint(tooltip, "air_intake.hint_pipes", ChatFormatting.GOLD);
+        }
         CreateLang.builder().add(Component.translatable("fluid." + CreateFlaresNStuff.MODID + ".air"))
                 .style(ChatFormatting.WHITE).forGoggles(tooltip);
         CreateLang.builder()
@@ -225,6 +264,21 @@ public class AirIntakeBlockEntity extends KineticBlockEntity {
                 .add(Component.literal(" mB").withStyle(ChatFormatting.GRAY))
                 .forGoggles(tooltip);
         return true;
+    }
+
+    private static void line(List<Component> tooltip, String key, double value, ChatFormatting color) {
+        CreateLang.builder()
+                .add(Component.literal("  "))
+                .add(Component.translatable(CreateFlaresNStuff.MODID + ".gui.goggles." + key).withStyle(ChatFormatting.GRAY))
+                .add(Component.literal(" " + String.format(Locale.ROOT, "%.1f", value) + " mB/t").withStyle(color))
+                .forGoggles(tooltip);
+    }
+
+    private static void hint(List<Component> tooltip, String key, ChatFormatting color) {
+        CreateLang.builder()
+                .add(Component.literal("  "))
+                .add(Component.translatable(CreateFlaresNStuff.MODID + ".gui.goggles." + key).withStyle(color))
+                .forGoggles(tooltip);
     }
 
     /** Nur Abpumpen; leitet immer an den aktuellen Tank-Besitzer weiter, damit gecachte Capabilities gueltig bleiben. */
@@ -388,6 +442,10 @@ public class AirIntakeBlockEntity extends KineticBlockEntity {
         air = compound.getInt("Air");
         airRemainder = compound.getFloat("AirRemainder");
         consumption = compound.getFloat("AirConsumption");
+        if (clientPacket) {
+            network = new AirNetwork.Stats(compound.getInt("NetIntakes"), compound.getInt("NetConsumers"),
+                    compound.getFloat("NetProduction"), compound.getFloat("NetDemand"), compound.getFloat("NetDrawn"));
+        }
     }
 
     @Override
@@ -404,5 +462,12 @@ public class AirIntakeBlockEntity extends KineticBlockEntity {
         compound.putInt("Air", air);
         compound.putFloat("AirRemainder", airRemainder);
         compound.putFloat("AirConsumption", consumption);
+        if (clientPacket) {
+            compound.putInt("NetIntakes", network.intakes());
+            compound.putInt("NetConsumers", network.consumers());
+            compound.putFloat("NetProduction", network.production());
+            compound.putFloat("NetDemand", network.demand());
+            compound.putFloat("NetDrawn", network.drawn());
+        }
     }
 }

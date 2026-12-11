@@ -4,6 +4,7 @@ import com.createflaresnstuff.CreateFlaresNStuff;
 import com.createflaresnstuff.block.ExhaustBlock;
 import com.createflaresnstuff.block.FlareBlock;
 import com.createflaresnstuff.intake.AirIntakeBlock;
+import com.createflaresnstuff.pump.IndustrialPumpBlock;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
@@ -32,6 +33,13 @@ public final class ModBlocks {
                     .strength(3.0f, 4.0f)
                     .noOcclusion()));
 
+    public static final DeferredBlock<IndustrialPumpBlock> INDUSTRIAL_PUMP = BLOCKS.register("industrial_pump",
+            () -> new IndustrialPumpBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.METAL)
+                    .requiresCorrectToolForDrops()
+                    .sound(SoundType.NETHERITE_BLOCK)
+                    .strength(3.0f, 6.0f)
+                    .noOcclusion()));
     public static final DeferredBlock<AirIntakeBlock> AIR_INTAKE = BLOCKS.register("air_intake",
             () -> new AirIntakeBlock(BlockBehaviour.Properties.of()
                     .mapColor(MapColor.METAL)

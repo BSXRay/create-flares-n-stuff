@@ -37,6 +37,8 @@ public final class FlareConfig {
     public static final ModConfigSpec.DoubleValue AIR_INTAKE_MEDIUM_MB_PER_TICK;
     public static final ModConfigSpec.DoubleValue AIR_INTAKE_LARGE_MB_PER_TICK;
     public static final ModConfigSpec.IntValue AIR_INTAKE_TANK_CAPACITY_MB;
+    public static final ModConfigSpec.DoubleValue INDUSTRIAL_PUMP_RPM_MULTIPLIER;
+    public static final ModConfigSpec.DoubleValue INDUSTRIAL_PUMP_STRESS_IMPACT;
 
     private static final String LAVA_FUEL_ID = "minecraft:lava";
     public static final ModConfigSpec.BooleanValue LAVA_FUEL_ENABLED;
@@ -67,14 +69,25 @@ public final class FlareConfig {
         common.comment("Air Intake: produces air while turned by a shaft. Output scales linearly with RPM.")
                 .push("airIntake");
         AIR_INTAKE_SMALL_MB_PER_TICK = common.comment("Air (mB per tick) of a single 1x1 Air Intake at 256 RPM.")
-                .defineInRange("smallMbPerTickAt256Rpm", 10.0d, 0.0d, 100000.0d);
+                .defineInRange("smallMbPerTickAt256Rpm", 40.0d, 0.0d, 100000.0d);
         AIR_INTAKE_MEDIUM_MB_PER_TICK = common.comment("Air (mB per tick) of a 2x2 Air Intake at 256 RPM.")
-                .defineInRange("mediumMbPerTickAt256Rpm", 50.0d, 0.0d, 100000.0d);
+                .defineInRange("mediumMbPerTickAt256Rpm", 200.0d, 0.0d, 100000.0d);
         AIR_INTAKE_LARGE_MB_PER_TICK = common.comment("Air (mB per tick) of a 3x3 Air Intake at 256 RPM.")
-                .defineInRange("largeMbPerTickAt256Rpm", 135.0d, 0.0d, 100000.0d);
+                .defineInRange("largeMbPerTickAt256Rpm", 540.0d, 0.0d, 100000.0d);
         AIR_INTAKE_TANK_CAPACITY_MB = common.comment(
                         "Air a 1x1 Air Intake can hold before it stops filling. 2x2 holds 4x, 3x3 holds 9x as much.")
                 .defineInRange("tankCapacityMb", 1000, 1, 10000000);
+        common.pop();
+
+        common.comment("Industrial Pump: a Mechanical Pump that internally runs at a multiple of its input RPM.")
+                .push("industrialPump");
+        INDUSTRIAL_PUMP_RPM_MULTIPLIER = common.comment(
+                        "The pump moves fluid as if it turned at RPM x this value (the kinetic network still sees the real RPM).",
+                        "10 means one Industrial Pump moves as much fluid as 10 Mechanical Pumps (flow per tick = RPM / 2).")
+                .defineInRange("rpmMultiplier", 10.0d, 1.0d, 1000.0d);
+        INDUSTRIAL_PUMP_STRESS_IMPACT = common.comment(
+                        "Stress impact in SU per RPM (Mechanical Pump: 4).")
+                .defineInRange("stressImpact", 40.0d, 0.0d, 100000.0d);
         common.pop();
 
         common.comment("Create Diesel Generators integration (only active if that mod is installed).")
@@ -428,6 +441,14 @@ public final class FlareConfig {
             case 3 -> orDefault(AIR_INTAKE_LARGE_MB_PER_TICK);
             default -> orDefault(AIR_INTAKE_SMALL_MB_PER_TICK);
         };
+    }
+
+    public static double industrialPumpRpmMultiplier() {
+        return orDefault(INDUSTRIAL_PUMP_RPM_MULTIPLIER);
+    }
+
+    public static double industrialPumpStressImpact() {
+        return orDefault(INDUSTRIAL_PUMP_STRESS_IMPACT);
     }
 
     public static int airIntakeTankCapacityMb() {

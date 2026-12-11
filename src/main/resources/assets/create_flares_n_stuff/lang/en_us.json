@@ -22,9 +22,19 @@
   "create_flares_n_stuff.gui.goggles.title.air_intake_stats": "Air Intake Stats:",
   "create_flares_n_stuff.gui.goggles.air_intake.production": "Output:",
   "create_flares_n_stuff.gui.goggles.diesel_engine.air_missing": "Not enough air, engine stopped",
-  "create_flares_n_stuff.gui.goggles.air_intake.consumption": "Total consumption:",
+  "create_flares_n_stuff.gui.goggles.air_intake.consumption": "Drawn here:",
   "create_flares_n_stuff.gui.goggles.diesel_engine.air_usage": "Consumption:",
   "create_flares_n_stuff.gui.goggles.diesel_engine.co2_output": "Output:",
   "create_flares_n_stuff.gui.goggles.diesel_engine.group": "Engine group: %s engines (shared pipes and redstone)",
-  "create_flares_n_stuff.gui.goggles.diesel_engine.air_reserve": "Reserve:"
+  "create_flares_n_stuff.gui.goggles.diesel_engine.air_reserve": "Reserve:",
+  "block.create_flares_n_stuff.industrial_pump": "Industrial Pump",
+  "create_flares_n_stuff.gui.goggles.industrial_pump.title": "Industrial Pump:",
+  "create_flares_n_stuff.gui.goggles.industrial_pump.flow": "Flow:",
+  "create_flares_n_stuff.gui.goggles.industrial_pump.internal_speed": "Internal speed:",
+  "create_flares_n_stuff.gui.goggles.air_intake.network": "Pipe network: %s intakes, %s engines",
+  "create_flares_n_stuff.gui.goggles.air_intake.network_output": "Total output:",
+  "create_flares_n_stuff.gui.goggles.air_intake.network_demand": "Engines need:",
+  "create_flares_n_stuff.gui.goggles.air_intake.network_drawn": "Total drawn:",
+  "create_flares_n_stuff.gui.goggles.air_intake.hint_not_enough": "Not enough air for all engines",
+  "create_flares_n_stuff.gui.goggles.air_intake.hint_pipes": "Pumps or pipes move too little air"
 }

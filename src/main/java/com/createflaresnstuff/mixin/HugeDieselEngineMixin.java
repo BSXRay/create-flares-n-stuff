@@ -5,6 +5,8 @@ import java.util.List;
 import com.createflaresnstuff.compat.cdg.DieselEngineAir;
 import com.createflaresnstuff.compat.cdg.DieselEngineCarbonDioxide;
 import com.createflaresnstuff.compat.cdg.EngineGroup;
+import com.createflaresnstuff.intake.AirConsumer;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import com.jesz.createdieselgenerators.content.diesel_engine.huge.HugeDieselEngineBlockEntity;
 import com.jesz.createdieselgenerators.content.diesel_engine.huge.PoweredEngineShaftBlockEntity;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
@@ -27,7 +29,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  * Wird nur angewendet, wenn Create Diesel Generators installiert ist (siehe CompatMixinPlugin).
  */
 @Mixin(value = HugeDieselEngineBlockEntity.class, remap = false)
-public abstract class HugeDieselEngineMixin {
+public abstract class HugeDieselEngineMixin implements AirConsumer {
     @Unique
     private static final int CFNS_SYNC_INTERVAL = 10;
 
@@ -79,6 +81,23 @@ public abstract class HugeDieselEngineMixin {
     @Unique
     private HugeDieselEngineBlockEntity cfns$self() {
         return (HugeDieselEngineBlockEntity) (Object) this;
+    }
+
+    // ------------------------------------------------------------ Luftbedarf fuers Rohrnetz (Air Intake Tooltip)
+
+    @Override
+    public float cfns$airDemand() {
+        HugeDieselEngineBlockEntity self = cfns$self();
+        if (!DieselEngineAir.isRequired() || !self.enabled() || self.getThrottle() <= 0) {
+            return 0;
+        }
+        return (float) DieselEngineAir.perTick(cfns$lastLoad, self.getThrottle());
+    }
+
+    @Override
+    public List<? extends BlockEntity> cfns$airGroup() {
+        HugeDieselEngineBlockEntity self = cfns$self();
+        return self.getLevel() == null ? List.of(self) : EngineGroup.collect(self.getLevel(), self.getBlockPos());
     }
 
     // ------------------------------------------------------------ Tick

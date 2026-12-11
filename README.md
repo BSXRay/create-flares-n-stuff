@@ -29,7 +29,14 @@ A NeoForge 1.21.1 addon for [Create](https://modrinth.com/mod/create) that adds 
 - **Air Intake.** A kinetic block: connect a shaft to the back and it fills its tank with air. Pipes can pull the air from any side.
 - **Output by size and speed.** Output scales linearly with RPM. 2×2 and 3×3 intakes facing the same way merge into one big intake with a larger fan and a shared tank, and produce more air per block.
 - **Wrench.** Rotate it like other Create blocks; wrenching the back face disconnects or reconnects the shaft.
-- **Goggles tooltip** shows the current output, the total consumption of everything pulling from it, and the stored air.
+- **Goggles tooltip** shows this intake's output, how much is drawn from it, and the stored air. It also follows the pipes (through pumps, valves and other intakes) and shows the whole network: how many intakes and engines are connected, their total output, how much air the engines need and how much is actually drawn, with a warning if there is not enough air or the pumps/pipes are too slow.
+
+### Industrial Pump
+
+- **A Mechanical Pump that runs faster inside.** Works exactly like Create's Mechanical Pump (driven by cogs or shafts, pushes in the facing direction), but it moves fluid as if it turned at 10 × its input RPM. The kinetic network still sees the real RPM. One Industrial Pump moves as much fluid as 10 Mechanical Pumps, which saves space with a strong motor.
+- **Stress.** It uses 40 SU per RPM, the same as 10 Mechanical Pumps.
+- **Goggles tooltip** shows the internal speed and the current flow in mB/t.
+- Both values are configurable.
 
 ### Create Diesel Generators integration (optional)
 
@@ -62,10 +69,17 @@ Air Intake (`[airIntake]`):
 
 | Setting | Default | Meaning |
 |---|---|---|
-| `smallMbPerTickAt256Rpm` | `10.0` | air of a 1×1 intake at 256 RPM (linear with RPM) |
-| `mediumMbPerTickAt256Rpm` | `50.0` | air of a 2×2 intake at 256 RPM |
-| `largeMbPerTickAt256Rpm` | `135.0` | air of a 3×3 intake at 256 RPM |
+| `smallMbPerTickAt256Rpm` | `40.0` | air of a 1×1 intake at 256 RPM (linear with RPM) |
+| `mediumMbPerTickAt256Rpm` | `200.0` | air of a 2×2 intake at 256 RPM |
+| `largeMbPerTickAt256Rpm` | `540.0` | air of a 3×3 intake at 256 RPM |
 | `tankCapacityMb` | `1000` | tank of a 1×1 intake; 2×2 holds 4×, 3×3 holds 9× |
+
+Industrial Pump (`[industrialPump]`):
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `rpmMultiplier` | `10.0` | the pump moves fluid at input RPM × this value (flow per tick = RPM / 2) |
+| `stressImpact` | `40.0` | stress impact in SU per RPM (Mechanical Pump: 4) |
 
 Create Diesel Generators integration (`[createDieselGenerators]`):
 
@@ -145,6 +159,7 @@ These adapted assets stay under CC BY-NC-SA 4.0. Lang files and all other non-co
 - the Exhaust block model and texture (`models/block/exhaust.json`, `textures/block/exhaust.png`)
 - the carbon dioxide and air fluid textures (`textures/fluid/carbon_dioxide.png`, `textures/fluid/air.png`), generated procedurally
 - the Air Intake models and textures (`models/block/air_intake/`, `textures/block/air_intake/`)
+- the Industrial Pump models and texture (`models/block/industrial_pump/`, `textures/block/industrial_pump.png`)
 
 ### Changes compared to the original (code)
 
@@ -162,4 +177,5 @@ These adapted assets stay under CC BY-NC-SA 4.0. Lang files and all other non-co
   - its own creative tab
   - the Exhaust block, the carbon dioxide fluid and the exhaust smoke particle
   - the Air Intake block and the air fluid
+  - the Industrial Pump (a subclass of Create's Mechanical Pump, plus two small mixins that make Create's pump logic use its internal speed)
   - the optional Create Diesel Generators integration (a small mixin on the Huge Diesel Engine and a read-only accessor on Create's kinetic block entity), including carbon dioxide output and air consumption

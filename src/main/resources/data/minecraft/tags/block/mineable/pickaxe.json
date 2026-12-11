@@ -2,6 +2,7 @@
   "values": [
     "create_flares_n_stuff:flare",
     "create_flares_n_stuff:exhaust",
-    "create_flares_n_stuff:air_intake"
+    "create_flares_n_stuff:air_intake",
+    "create_flares_n_stuff:industrial_pump"
   ]
 }

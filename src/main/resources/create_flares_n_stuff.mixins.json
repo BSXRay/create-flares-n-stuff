@@ -7,7 +7,9 @@
   "mixins": [
     "HugeDieselEngineMixin",
     "HugeDieselEngineBlockMixin",
-    "KineticBlockEntityAccessor"
+    "KineticBlockEntityAccessor",
+    "PumpBlockEntityMixin",
+    "PumpFluidTransferBehaviourMixin"
   ],
   "injectors": {
     "defaultRequire": 1
